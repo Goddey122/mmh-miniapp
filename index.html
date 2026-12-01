@@ -1,0 +1,1970 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MAKE MONEY HUB — @MakeMoneyHubBot</title>
+
+  <!-- Official Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              dark: '#090D16',
+              card: '#111827',
+              cardHover: '#1A2234',
+              border: '#1F2937',
+              emerald: '#10B981',
+              emeraldDark: '#059669',
+              gold: '#F59E0B',
+              goldLight: '#FBBF24',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --tg-bg: #090D16;
+      --tg-secondary-bg: #111827;
+      --tg-text: #F9FAFB;
+      --tg-hint: #9CA3AF;
+      --tg-accent: #10B981;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--tg-bg);
+      color: var(--tg-text);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(82px + var(--safe-bottom));
+      user-select: none;
+    }
+
+    /* Allow text selection on inputs and copyable fields */
+    input, textarea, select, .selectable {
+      user-select: text;
+    }
+
+    /* Hide scrollbars cleanly on horizontal pill bars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth screen transition */
+    .screen-view {
+      display: none;
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    .screen-view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Fintech glassmorphism & gradient accents */
+    .hero-gradient {
+      background: radial-gradient(120% 120% at 0% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(17, 24, 39, 0.95) 55%, rgba(245, 158, 11, 0.14) 100%);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+
+    .gold-gradient {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18) 0%, rgba(17, 24, 39, 0.95) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .bottom-nav-blur {
+      background: rgba(9, 13, 22, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: max(10px, var(--safe-bottom));
+    }
+
+    /* Custom file dropzone */
+    .file-dropzone {
+      border: 1.5px dashed rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.04);
+    }
+    .file-dropzone:active {
+      background: rgba(16, 185, 129, 0.1);
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen">
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY HEADER                                                     -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-[#090D16]/90 backdrop-blur-md border-b border-gray-800/80 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-gray-950 font-extrabold text-sm">
+        MMH
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-sm font-bold tracking-tight text-white">MAKE MONEY HUB</h1>
+          <span id="syncIndicator" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            Syncing
+          </span>
+        </div>
+        <p id="headerUserLabel" class="text-[11px] text-gray-400 font-medium">@MakeMoneyHubBot</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="App.syncAll(true)" aria-label="Sync Data" class="p-2.5 rounded-xl bg-gray-900 border border-gray-800 text-gray-300 hover:text-emerald-400 active:scale-95 transition">
+        <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </button>
+      <button onclick="App.openDrawer()" aria-label="Menu" class="p-2.5 rounded-xl bg-gray-900 border border-gray-800 text-gray-300 hover:text-white active:scale-95 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- BACKEND CONNECTION NOTICE (SHOWN ONLY IF NO LIVE ENDPOINT / PAYLOAD)  -->
+  <!-- ===================================================================== -->
+  <div id="connectionBanner" class="hidden mx-4 mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5">
+    <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+    </svg>
+    <div class="text-xs text-amber-200/90 leading-relaxed">
+      <span class="font-semibold text-amber-300">Awaiting Bot Backend Sync:</span> Configure <code class="font-mono bg-black/40 px-1 py-0.5 rounded text-amber-300">API_CONFIG.WEBHOOK_URL</code> or launch via <span class="font-semibold">@MakeMoneyHubBot</span> with synced payload to load live balances.
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN SCREEN CONTAINER                                                 -->
+  <!-- ===================================================================== -->
+  <main class="px-4 pt-4 max-w-lg mx-auto space-y-5">
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 1: HOME DASHBOARD                                            -->
+    <!-- =================================================================== -->
+    <section id="screen-home" class="screen-view active space-y-4">
+      <!-- Total Balance Card -->
+      <div class="hero-gradient rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-medium uppercase tracking-wider text-emerald-300/90">Total Available Balance</span>
+          <span id="homeLifetimeBadge" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-black/35 text-gray-300 border border-white/10">
+            Lifetime: —
+          </span>
+        </div>
+
+        <div class="flex items-baseline gap-1.5 my-2">
+          <span id="homeTotalBalance" class="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-white">
+            —
+          </span>
+        </div>
+
+        <!-- Separate Task vs Referral Earnings -->
+        <div class="grid grid-cols-2 gap-2.5 mt-4 pt-4 border-t border-white/10">
+          <div class="bg-black/30 rounded-2xl p-3 border border-white/5">
+            <div class="flex items-center gap-1.5 text-[11px] text-gray-400 mb-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Task Earnings
+            </div>
+            <div id="homeTaskEarnings" class="text-base font-bold font-mono text-emerald-400">—</div>
+          </div>
+
+          <div class="bg-black/30 rounded-2xl p-3 border border-white/5">
+            <div class="flex items-center gap-1.5 text-[11px] text-gray-400 mb-1">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Referral Earnings
+            </div>
+            <div id="homeReferralEarnings" class="text-base font-bold font-mono text-amber-400">—</div>
+          </div>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button onclick="App.navigate('withdraw')" class="py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-7 7m7-7l7 7" />
+            </svg>
+            Withdraw Funds
+          </button>
+          <button onclick="App.navigate('tasks')" class="py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs flex items-center justify-center gap-2 border border-white/10 active:scale-[0.98] transition">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Earn Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Daily Bonus & Available Tasks Status Strip -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Daily Bonus Quick Card -->
+        <button onclick="App.navigate('bonus')" class="gold-gradient rounded-2xl p-3.5 text-left active:scale-[0.98] transition flex flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-2">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+              </svg>
+            </div>
+            <span id="homeBonusStatusPill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
+              Checking...
+            </span>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Daily Bonus</div>
+            <div id="homeBonusRewardSub" class="text-[11px] text-amber-300/90 font-mono mt-0.5">Tap to view</div>
+          </div>
+        </button>
+
+        <!-- Available Tasks Quick Card -->
+        <button onclick="App.navigate('tasks')" class="bg-gray-900/90 border border-gray-800 rounded-2xl p-3.5 text-left active:scale-[0.98] transition flex flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-2">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <span id="homeAvailableTasksCount" class="text-xs font-bold font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+              0
+            </span>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">Available Tasks</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">Active campaigns</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Quick Navigation Grid -->
+      <div class="bg-gray-900/70 border border-gray-800/90 rounded-3xl p-4">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Platform Navigation</h2>
+        <div class="grid grid-cols-4 gap-2.5">
+          <button onclick="App.navigate('tasks')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Tasks</span>
+          </button>
+
+          <button onclick="App.navigate('referrals')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Referrals</span>
+          </button>
+
+          <button onclick="App.navigate('bonus')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Bonus</span>
+          </button>
+
+          <button onclick="App.navigate('withdraw')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Withdraw</span>
+          </button>
+
+          <button onclick="App.navigate('history')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">History</span>
+          </button>
+
+          <button onclick="App.navigate('leaderboard')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-yellow-500/15 text-yellow-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Leaders</span>
+          </button>
+
+          <button onclick="App.navigate('about')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Help</span>
+          </button>
+
+          <button onclick="App.requestBotCommand('ma_home')" class="flex flex-col items-center gap-1.5 p-2.5 rounded-2xl bg-gray-800/60 hover:bg-gray-800 active:scale-95 transition">
+            <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            </div>
+            <span class="text-[11px] font-medium text-gray-200">Bot Sync</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Activity Preview -->
+      <div class="bg-gray-900/70 border border-gray-800/90 rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Recent Transactions</h2>
+          <button onclick="App.navigate('history')" class="text-xs font-semibold text-emerald-400 hover:underline">View All</button>
+        </div>
+        <div id="homeRecentTransactions" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 2: TASKS (ma_tasks & mmh_platform_settings)                  -->
+    <!-- =================================================================== -->
+    <section id="screen-tasks" class="screen-view space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Earning Tasks</h2>
+          <p class="text-xs text-gray-400">Complete verified campaigns & submit proof</p>
+        </div>
+        <button onclick="App.requestBotCommand('ma_tasks')" class="px-3 py-1.5 rounded-xl bg-gray-800 border border-gray-700 text-xs font-medium text-emerald-400 active:scale-95 transition">
+          Refresh Tasks
+        </button>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="App.setTaskFilter('ALL')" data-task-filter="ALL" class="task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-gray-950 shrink-0">
+          All Tasks
+        </button>
+        <button onclick="App.setTaskFilter('Active')" data-task-filter="Active" class="task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Active
+        </button>
+        <button onclick="App.setTaskFilter('Pending')" data-task-filter="Pending" class="task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Pending
+        </button>
+        <button onclick="App.setTaskFilter('Approved')" data-task-filter="Approved" class="task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Approved
+        </button>
+        <button onclick="App.setTaskFilter('Rejected')" data-task-filter="Rejected" class="task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Rejected
+        </button>
+        <button onclick="App.setTaskFilter('Paused')" data-task-filter="Paused" class="task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Paused
+        </button>
+      </div>
+
+      <!-- Dynamic Task Cards Container -->
+      <div id="tasksListContainer" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 3: WITHDRAWALS                                               -->
+    <!-- =================================================================== -->
+    <section id="screen-withdraw" class="screen-view space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Withdraw Funds</h2>
+        <p class="text-xs text-gray-400">Withdraw Task or Referral earnings separately</p>
+      </div>
+
+      <!-- Withdrawal Schedule Banner from mmh_platform_settings -->
+      <div class="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/25 flex items-start gap-3">
+        <svg class="w-5 h-5 text-blue-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <div class="text-xs">
+          <div class="font-semibold text-blue-300">Payout Schedule & Rules</div>
+          <p id="withdrawScheduleText" class="text-blue-200/80 mt-0.5 leading-relaxed">
+            Syncing payout schedule from mmh_platform_settings...
+          </p>
+        </div>
+      </div>
+
+      <!-- Wallet Selector Cards -->
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="walletSelectTask" onclick="App.selectWithdrawWallet('task')" class="p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-semibold uppercase text-emerald-400">Task Wallet</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+          <div id="withdrawTaskBalDisplay" class="text-lg font-bold font-mono text-white">—</div>
+          <div id="withdrawTaskMinDisplay" class="text-[11px] text-gray-400 mt-1">Min: —</div>
+        </button>
+
+        <button type="button" id="walletSelectReferral" onclick="App.selectWithdrawWallet('referral')" class="p-3.5 rounded-2xl border border-gray-800 bg-gray-900 text-left transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-semibold uppercase text-amber-400">Referral Wallet</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-gray-700"></span>
+          </div>
+          <div id="withdrawRefBalDisplay" class="text-lg font-bold font-mono text-white">—</div>
+          <div id="withdrawRefMinDisplay" class="text-[11px] text-gray-400 mt-1">Min: —</div>
+        </button>
+      </div>
+
+      <!-- Withdrawal Request Form -->
+      <form id="withdrawForm" onsubmit="App.submitWithdrawal(event)" class="bg-gray-900/90 border border-gray-800 rounded-3xl p-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Withdrawal Amount</label>
+          <div class="relative">
+            <input type="number" step="any" id="withdrawAmountInput" required placeholder="Enter amount" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+            <button type="button" onclick="App.fillMaxWithdraw()" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">
+              MAX
+            </button>
+          </div>
+          <p id="withdrawEligibilityHint" class="text-[11px] text-gray-400 mt-1.5">
+            Select a wallet above to check minimum threshold.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Payment Method</label>
+          <select id="withdrawMethodInput" required class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <!-- Dynamically populated from mmh_platform_settings.withdrawal_methods or defaults -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Account / Wallet Details</label>
+          <textarea id="withdrawAccountInput" rows="2" required placeholder="Enter Bank Name, Account Number & Account Name (or Crypto Wallet Address)" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <button type="submit" id="withdrawSubmitBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
+          Submit Withdrawal Request
+        </button>
+      </form>
+
+      <!-- Withdrawal History -->
+      <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Withdrawal History</h3>
+        <div id="withdrawalHistoryContainer" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 4: REFERRALS (ma_invite)                                     -->
+    <!-- =================================================================== -->
+    <section id="screen-referrals" class="screen-view space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Affiliate & Referrals</h2>
+          <p class="text-xs text-gray-400">Invite friends to @MakeMoneyHubBot</p>
+        </div>
+        <button onclick="App.requestBotCommand('ma_invite')" class="px-3 py-1.5 rounded-xl bg-gray-800 border border-gray-700 text-xs font-medium text-amber-400 active:scale-95 transition">
+          Sync Stats
+        </button>
+      </div>
+
+      <!-- Referral Earnings & Stats Grid -->
+      <div class="gold-gradient rounded-3xl p-5">
+        <div class="text-xs font-medium text-amber-300/90 uppercase tracking-wider">Total Referral Earnings</div>
+        <div id="refScreenEarnings" class="text-3xl font-extrabold font-mono text-white mt-1">—</div>
+
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10">
+          <div class="bg-black/30 rounded-2xl p-2.5 text-center">
+            <div id="refTotalInvited" class="text-base font-bold font-mono text-white">0</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Total Invited</div>
+          </div>
+          <div class="bg-black/30 rounded-2xl p-2.5 text-center">
+            <div id="refPendingCount" class="text-base font-bold font-mono text-amber-400">0</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Pending</div>
+          </div>
+          <div class="bg-black/30 rounded-2xl p-2.5 text-center">
+            <div id="refSuccessfulCount" class="text-base font-bold font-mono text-emerald-400">0</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Qualified</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Referral Link Box -->
+      <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Your Unique Referral Link</label>
+        <div class="flex items-center gap-2 bg-gray-950 border border-gray-800 rounded-2xl p-2 pl-3.5">
+          <input type="text" id="referralLinkInput" readonly value="https://t.me/MakeMoneyHubBot?start=" class="w-full bg-transparent text-xs font-mono text-emerald-400 focus:outline-none selectable" />
+          <button onclick="App.copyReferralLink()" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-gray-950 font-bold text-xs shrink-0 active:scale-95 transition">
+            Copy
+          </button>
+        </div>
+
+        <button onclick="App.shareReferralLink()" class="w-full py-3 rounded-2xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+          </svg>
+          Share Link on Telegram
+        </button>
+      </div>
+
+      <!-- Qualification Rule Card from mmh_platform_settings -->
+      <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-4 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Referral Qualification Rule</h3>
+        </div>
+        <p id="referralRuleText" class="text-xs text-gray-400 leading-relaxed">
+          Loading qualification rule from mmh_platform_settings...
+        </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 5: DAILY BONUS                                               -->
+    <!-- =================================================================== -->
+    <section id="screen-bonus" class="screen-view space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Daily Check-In Bonus</h2>
+        <p class="text-xs text-gray-400">Claim your 24-hour loyalty reward</p>
+      </div>
+
+      <div class="gold-gradient rounded-3xl p-6 text-center space-y-4 relative overflow-hidden">
+        <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto shadow-lg shadow-amber-500/10">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+          </svg>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-300/90">Daily Bonus Reward</div>
+          <div id="bonusRewardAmountDisplay" class="text-3xl font-extrabold font-mono text-white mt-1">—</div>
+        </div>
+
+        <!-- Cooldown / Status Box -->
+        <div class="bg-black/35 border border-white/10 rounded-2xl p-3.5">
+          <div id="bonusCooldownLabel" class="text-[11px] text-gray-400">Cooldown Status</div>
+          <div id="bonusCountdownTimer" class="text-lg font-bold font-mono text-amber-400 mt-0.5">
+            Syncing timer...
+          </div>
+        </div>
+
+        <button id="claimBonusBtn" onclick="App.claimDailyBonus()" disabled class="w-full py-3.5 rounded-2xl bg-gray-800 text-gray-500 font-bold text-sm transition cursor-not-allowed">
+          Checking Eligibility...
+        </button>
+
+        <p class="text-[11px] text-gray-400 leading-relaxed">
+          The 24-hour cooldown is enforced by <span class="text-gray-200 font-medium">@MakeMoneyHubBot</span>. Rewards are credited directly to your bot balance.
+        </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 6: EARNINGS HISTORY                                          -->
+    <!-- =================================================================== -->
+    <section id="screen-history" class="screen-view space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Earnings & Ledger History</h2>
+        <p class="text-xs text-gray-400">Verified tasks, referrals, bonuses & payouts</p>
+      </div>
+
+      <!-- Ledger Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="App.setHistoryFilter('ALL')" data-hist-filter="ALL" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-gray-950 shrink-0">
+          All
+        </button>
+        <button onclick="App.setHistoryFilter('task')" data-hist-filter="task" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Tasks
+        </button>
+        <button onclick="App.setHistoryFilter('referral')" data-hist-filter="referral" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Referrals
+        </button>
+        <button onclick="App.setHistoryFilter('bonus')" data-hist-filter="bonus" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Daily Bonus
+        </button>
+        <button onclick="App.setHistoryFilter('withdrawal')" data-hist-filter="withdrawal" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Withdrawals
+        </button>
+      </div>
+
+      <div id="fullHistoryContainer" class="space-y-2.5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 7: HELP AND ABOUT                                            -->
+    <!-- =================================================================== -->
+    <section id="screen-about" class="screen-view space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-white">Help & Platform Info</h2>
+        <p class="text-xs text-gray-400">Official channels, support & guidelines</p>
+      </div>
+
+      <div class="bg-gray-900 border border-gray-800 rounded-3xl p-5 space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-amber-500 flex items-center justify-center text-gray-950 font-extrabold text-lg">
+            MMH
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">MAKE MONEY HUB</h3>
+            <p class="text-xs text-emerald-400 font-mono">@MakeMoneyHubBot</p>
+          </div>
+        </div>
+        <p id="aboutPlatformDesc" class="text-xs text-gray-300 leading-relaxed">
+          MAKE MONEY HUB is a verified task-and-earn Telegram ecosystem. Complete sponsored tasks, invite active referrals, claim daily loyalty rewards, and withdraw directly through our automated bot payout desk.
+        </p>
+      </div>
+
+      <!-- Official Links (Synced from mmh_platform_settings) -->
+      <div class="space-y-2.5">
+        <button onclick="App.openSupportLink()" class="w-full p-4 rounded-2xl bg-gray-900 hover:bg-gray-800/90 border border-gray-800 flex items-center justify-between transition active:scale-[0.99]">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            </div>
+            <div class="text-left">
+              <div class="text-sm font-bold text-white">Contact Support</div>
+              <div id="supportHandleLabel" class="text-xs text-gray-400">Official Help Desk</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <button onclick="App.openChannelLink()" class="w-full p-4 rounded-2xl bg-gray-900 hover:bg-gray-800/90 border border-gray-800 flex items-center justify-between transition active:scale-[0.99]">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+              </svg>
+            </div>
+            <div class="text-left">
+              <div class="text-sm font-bold text-white">Official Telegram Channel</div>
+              <div id="channelHandleLabel" class="text-xs text-gray-400">Announcements & Payment Proofs</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- FAQ Accordion -->
+      <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-4 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">How It Works</h3>
+        <div class="space-y-2.5 text-xs text-gray-300">
+          <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80">
+            <div class="font-bold text-white mb-1">1. Separate Wallets</div>
+            <p class="text-gray-400">Task earnings and Referral commissions are tracked in dedicated balances, each with its own minimum withdrawal threshold configured in <code class="text-emerald-400">mmh_platform_settings</code>.</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80">
+            <div class="font-bold text-white mb-1">2. Proof Verification</div>
+            <p class="text-gray-400">Submitted task screenshots and usernames are sent straight to the MAKE MONEY HUB admin review queue. Once approved, your Task Balance updates automatically.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN 8: LEADERBOARD (ma_board)                                    -->
+    <!-- =================================================================== -->
+    <section id="screen-leaderboard" class="screen-view space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Top Earners Leaderboard</h2>
+          <p class="text-xs text-gray-400">Live verified rankings from @MakeMoneyHubBot</p>
+        </div>
+        <button onclick="App.requestBotCommand('ma_board')" class="px-3 py-1.5 rounded-xl bg-gray-800 border border-gray-700 text-xs font-medium text-yellow-400 active:scale-95 transition">
+          Sync Board
+        </button>
+      </div>
+
+      <!-- Genuine Leaderboard Container (Zero fake entries) -->
+      <div id="leaderboardContainer" class="space-y-2.5">
+        <!-- Populated dynamically from ma_board -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TASK PROOF SUBMISSION MODAL                                           -->
+  <!-- ===================================================================== -->
+  <div id="proofModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-gray-900 border-t sm:border border-gray-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Task Verification</span>
+          <h3 id="proofModalTaskTitle" class="text-base font-bold text-white mt-0.5">Submit Task Proof</h3>
+        </div>
+        <button onclick="App.closeProofModal()" class="p-2 rounded-xl bg-gray-800 text-gray-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="proofModalInstructions" class="p-3 rounded-2xl bg-gray-950 border border-gray-800 text-xs text-gray-300 leading-relaxed">
+        <!-- Task instructions injected here -->
+      </div>
+
+      <form id="proofSubmissionForm" onsubmit="App.submitTaskProof(event)" class="space-y-3.5">
+        <input type="hidden" id="proofTaskIdInput" />
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Username / Email / Registration Details</label>
+          <input type="text" id="proofTextInput" required placeholder="e.g., @yourhandle or registered email/ID" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Upload Screenshot Proof</label>
+          <label for="proofFileInput" class="file-dropzone rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+            <svg class="w-7 h-7 text-emerald-400 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span id="proofFileNameLabel" class="text-xs font-semibold text-gray-200">Tap to select screenshot image</span>
+            <span class="text-[11px] text-gray-500 mt-0.5">PNG, JPG or WEBP (auto-compressed for bot review)</span>
+          </label>
+          <input type="file" id="proofFileInput" accept="image/*" class="hidden" onchange="App.handleProofFileChange(event)" />
+        </div>
+
+        <!-- Image Preview -->
+        <div id="proofPreviewWrapper" class="hidden relative rounded-2xl overflow-hidden border border-gray-800 bg-gray-950">
+          <img id="proofPreviewImg" src="" alt="Proof Preview" class="w-full max-h-44 object-contain" />
+          <button type="button" onclick="App.clearProofImage()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-red-400 text-xs font-semibold">
+            Remove
+          </button>
+        </div>
+
+        <button type="submit" id="proofSubmitBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
+          Submit Proof for Approval
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SLIDE-OVER NAVIGATION DRAWER (FOR ALL 8 SCREENS)                      -->
+  <!-- ===================================================================== -->
+  <div id="navDrawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="App.closeDrawer()" class="absolute inset-0 bg-black/75 backdrop-blur-xs"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-72 bg-gray-900 border-l border-gray-800 p-5 flex flex-col justify-between">
+      <div class="space-y-5">
+        <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+          <div class="font-bold text-sm text-white">MAKE MONEY HUB</div>
+          <button onclick="App.closeDrawer()" class="p-1.5 rounded-lg bg-gray-800 text-gray-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+
+        <nav class="space-y-1.5">
+          <button onclick="App.navigate('home'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>1. Home Dashboard</span>
+          </button>
+          <button onclick="App.navigate('tasks'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>2. Earning Tasks</span>
+          </button>
+          <button onclick="App.navigate('withdraw'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>3. Withdrawals</span>
+          </button>
+          <button onclick="App.navigate('referrals'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>4. Referrals & Invite</span>
+          </button>
+          <button onclick="App.navigate('bonus'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>5. Daily Bonus</span>
+          </button>
+          <button onclick="App.navigate('history'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>6. Earnings History</span>
+          </button>
+          <button onclick="App.navigate('leaderboard'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>7. Top Leaderboard</span>
+          </button>
+          <button onclick="App.navigate('about'); App.closeDrawer();" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left text-sm font-medium text-gray-200 hover:bg-gray-800">
+            <span>8. Help & About</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-4 border-t border-gray-800 text-[11px] text-gray-500">
+        <div>Bot: <span class="text-emerald-400 font-mono">@MakeMoneyHubBot</span></div>
+        <div class="mt-0.5">Settings Key: <span class="font-mono text-gray-400">mmh_platform_settings</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION                                                    -->
+  <!-- ===================================================================== -->
+  <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw]">
+    <div id="toastContent" class="px-4 py-2.5 rounded-2xl bg-gray-900 border border-emerald-500/40 text-xs font-semibold text-white shadow-2xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage">Synced</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM FIXED NAVIGATION BAR                                           -->
+  <!-- ===================================================================== -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bottom-nav-blur px-2 pt-2">
+    <div class="max-w-lg mx-auto grid grid-cols-5 gap-1">
+      <button onclick="App.navigate('home')" data-nav="home" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-400 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[10px] font-semibold mt-0.5">Home</span>
+      </button>
+
+      <button onclick="App.navigate('tasks')" data-nav="tasks" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Tasks</span>
+      </button>
+
+      <button onclick="App.navigate('referrals')" data-nav="referrals" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Invite</span>
+      </button>
+
+      <button onclick="App.navigate('withdraw')" data-nav="withdraw" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Withdraw</span>
+      </button>
+
+      <button onclick="App.navigate('leaderboard')" data-nav="leaderboard" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[10px] font-medium mt-0.5">Board</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & TELEBOT CREATOR / BOT BRIDGE                      -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * API_CONFIG & BOT_BRIDGE
+     * =========================================================================
+     * Configure your Telebot Creator Webhook / Backend API URL below.
+     * The Mini App supports 3 seamless sync channels with @MakeMoneyHubBot:
+     *   1. Direct HTTPS Webhook/API POST/GET (API_CONFIG.WEBHOOK_URL)
+     *   2. URL Query Payload (?data=... or ?state=...) injected by your bot button
+     *   3. Native Telegram.WebApp.sendData() dispatch for bot command triggers
+     * =========================================================================
+     */
+    const API_CONFIG = {
+      BOT_USERNAME: 'MakeMoneyHubBot',
+      SETTINGS_KEY: 'mmh_platform_settings',
+      // Paste your Telebot Creator Webhook / API endpoint URL here (or pass via ?api=... URL param)
+      WEBHOOK_URL: new URLSearchParams(window.location.search).get('api') || '',
+      COMMANDS: {
+        HOME: 'ma_home',
+        TASKS: 'ma_tasks',
+        INVITE: 'ma_invite',
+        BOARD: 'ma_board',
+        SUBMIT_PROOF: 'ma_submit_proof',
+        CLAIM_BONUS: 'ma_claim_bonus',
+        WITHDRAW: 'ma_withdraw'
+      }
+    };
+
+    /**
+     * BOT_BRIDGE handles all communication between the Mini App UI and your
+     * existing MAKE MONEY HUB bot backend without duplicating earning logic.
+     */
+    const BOT_BRIDGE = {
+      tg: window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null,
+
+      initTelegram() {
+        if (!this.tg) return;
+        this.tg.ready();
+        this.tg.expand();
+
+        // Adapt header/background colors smoothly if Telegram provides dark theme params
+        try {
+          if (this.tg.setHeaderColor) this.tg.setHeaderColor('#090D16');
+          if (this.tg.setBackgroundColor) this.tg.setBackgroundColor('#090D16');
+        } catch (e) {
+          console.warn('Telegram theme color setter skipped:', e);
+        }
+      },
+
+      getUser() {
+        if (this.tg && this.tg.initDataUnsafe && this.tg.initDataUnsafe.user) {
+          return this.tg.initDataUnsafe.user;
+        }
+        // Fallback check if user_id was passed in URL query parameters by bot
+        const params = new URLSearchParams(window.location.search);
+        const uid = params.get('user_id') || params.get('uid');
+        if (uid) {
+          return {
+            id: Number(uid),
+            first_name: params.get('name') || 'User',
+            username: params.get('username') || ''
+          };
+        }
+        return null;
+      },
+
+      getInitData() {
+        return this.tg ? this.tg.initData : '';
+      },
+
+      haptic(type = 'light') {
+        try {
+          if (this.tg && this.tg.HapticFeedback) {
+            if (type === 'success' || type === 'error' || type === 'warning') {
+              this.tg.HapticFeedback.notificationOccurred(type);
+            } else {
+              this.tg.HapticFeedback.impactOccurred(type);
+            }
+          }
+        } catch (e) {}
+      },
+
+      /**
+       * Executes an existing bot command (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`, etc.)
+       * via your Webhook API if configured, or dispatches via Telegram.WebApp.sendData().
+       */
+      async callBot(command, payload = {}, options = { allowSendDataFallback: false }) {
+        const user = this.getUser();
+        const requestBody = {
+          command,
+          settings_key: API_CONFIG.SETTINGS_KEY,
+          user_id: user ? user.id : null,
+          username: user ? user.username : null,
+          initData: this.getInitData(),
+          timestamp: Date.now(),
+          payload
+        };
+
+        // 1. If Webhook API URL is configured, perform live HTTPS sync
+        if (API_CONFIG.WEBHOOK_URL) {
+          const response = await fetch(API_CONFIG.WEBHOOK_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Telegram-Init-Data': this.getInitData()
+            },
+            body: JSON.stringify(requestBody)
+          });
+
+          if (!response.ok) {
+            throw new Error(`Bot API returned HTTP ${response.status}`);
+          }
+          return await response.json();
+        }
+
+        // 2. If no HTTP Webhook URL is set, check if action should trigger Telegram sendData()
+        if (options.allowSendDataFallback && this.tg && typeof this.tg.sendData === 'function') {
+          this.tg.sendData(JSON.stringify(requestBody));
+          return { dispatched_via_telegram: true };
+        }
+
+        return null;
+      },
+
+      openExternalLink(url) {
+        if (!url) return;
+        if (this.tg && typeof this.tg.openLink === 'function') {
+          this.tg.openLink(url);
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      },
+
+      openTelegramLink(url) {
+        if (!url) return;
+        if (this.tg && typeof this.tg.openTelegramLink === 'function') {
+          this.tg.openTelegramLink(url);
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      }
+    };
+
+    /**
+     * =========================================================================
+     * MAIN MINI APP CONTROLLER (ZERO HARDCODED FAKE DATA)
+     * =========================================================================
+     */
+    const App = {
+      state: {
+        isSynced: false,
+        activeScreen: 'home',
+        selectedWithdrawWallet: 'task',
+        taskFilter: 'ALL',
+        historyFilter: 'ALL',
+        proofImageBase64: null,
+        countdownInterval: null,
+
+        // Central Settings (`mmh_platform_settings`) — populated from bot
+        settings: {
+          currency: '',
+          min_task_withdraw: null,
+          min_referral_withdraw: null,
+          withdrawal_schedule: '',
+          withdrawal_methods: [],
+          daily_bonus_amount: null,
+          referral_rule: '',
+          support_link: 'https://t.me/MakeMoneyHubBot',
+          channel_link: 'https://t.me/MakeMoneyHubBot',
+          about_text: ''
+        },
+
+        // User Account State — populated from `ma_home`
+        user: {
+          id: null,
+          name: '',
+          username: '',
+          total_balance: null,
+          task_earnings: null,
+          referral_earnings: null,
+          lifetime_earnings: null,
+          last_bonus_claim: null, // Unix timestamp in seconds or milliseconds
+          bonus_eligible: null
+        },
+
+        // Tasks — populated from `ma_tasks` & `mmh_platform_settings`
+        tasks: [],
+
+        // Referrals — populated from `ma_invite`
+        referrals: {
+          referral_link: '',
+          total_invited: 0,
+          pending_referrals: 0,
+          successful_referrals: 0
+        },
+
+        // Ledger & Withdrawals — populated from `ma_home` / history payload
+        transactions: [],
+        withdrawals: [],
+
+        // Genuine Leaderboard — populated from `ma_board`
+        leaderboard: []
+      },
+
+      async init() {
+        BOT_BRIDGE.initTelegram();
+
+        // Populate Telegram user identity immediately if available
+        const tgUser = BOT_BRIDGE.getUser();
+        if (tgUser) {
+          this.state.user.id = tgUser.id;
+          this.state.user.name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || `ID: ${tgUser.id}`;
+          this.state.user.username = tgUser.username || '';
+          document.getElementById('headerUserLabel').textContent = tgUser.username ? `@${tgUser.username}` : `${this.state.user.name}`;
+          this.state.referrals.referral_link = `https://t.me/${API_CONFIG.BOT_USERNAME}?start=${tgUser.id}`;
+        }
+
+        // Check if bot passed initial state in URL query parameter (?payload=... or ?data=...)
+        this.hydrateFromUrlQuery();
+
+        // Render initial clean UI
+        this.renderAll();
+
+        // Attempt live sync with bot commands (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
+        await this.syncAll(false);
+      },
+
+      /**
+       * Parses optional JSON payload passed by @MakeMoneyHubBot when opening the WebApp URL
+       * (e.g., https://your-tma.app/?data=BASE64_OR_ENCODED_JSON)
+       */
+      hydrateFromUrlQuery() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const rawData = params.get('data') || params.get('payload');
+          if (!rawData) return;
+
+          let parsed = null;
+          try {
+            parsed = JSON.parse(decodeURIComponent(rawData));
+          } catch (e) {
+            parsed = JSON.parse(atob(rawData));
+          }
+
+          if (parsed && typeof parsed === 'object') {
+            this.applyBotPayload(parsed);
+          }
+        } catch (err) {
+          console.warn('No valid URL payload found:', err);
+        }
+      },
+
+      /**
+       * Merges genuine backend data from `@MakeMoneyHubBot` into app state
+       */
+      applyBotPayload(data) {
+        if (!data || typeof data !== 'object') return;
+
+        // 1. Central settings (`mmh_platform_settings`)
+        const incomingSettings = data.mmh_platform_settings || data.settings;
+        if (incomingSettings && typeof incomingSettings === 'object') {
+          this.state.settings = { ...this.state.settings, ...incomingSettings };
+        }
+
+        // 2. User wallet & balances (`ma_home`)
+        const incomingUser = data.user || data.home || data;
+        if (incomingUser) {
+          if (incomingUser.total_balance !== undefined) this.state.user.total_balance = Number(incomingUser.total_balance);
+          if (incomingUser.task_earnings !== undefined) this.state.user.task_earnings = Number(incomingUser.task_earnings);
+          if (incomingUser.referral_earnings !== undefined) this.state.user.referral_earnings = Number(incomingUser.referral_earnings);
+          if (incomingUser.lifetime_earnings !== undefined) this.state.user.lifetime_earnings = Number(incomingUser.lifetime_earnings);
+          if (incomingUser.last_bonus_claim !== undefined) this.state.user.last_bonus_claim = incomingUser.last_bonus_claim;
+          if (incomingUser.bonus_eligible !== undefined) this.state.user.bonus_eligible = Boolean(incomingUser.bonus_eligible);
+        }
+
+        // 3. Tasks (`ma_tasks`)
+        if (Array.isArray(data.tasks)) {
+          this.state.tasks = data.tasks;
+        }
+
+        // 4. Referrals (`ma_invite`)
+        const incomingRef = data.referrals || data.invite;
+        if (incomingRef && typeof incomingRef === 'object') {
+          this.state.referrals = { ...this.state.referrals, ...incomingRef };
+        }
+
+        // 5. Transactions & Withdrawals
+        if (Array.isArray(data.transactions)) {
+          this.state.transactions = data.transactions;
+        }
+        if (Array.isArray(data.withdrawals)) {
+          this.state.withdrawals = data.withdrawals;
+        }
+
+        // 6. Leaderboard (`ma_board`)
+        if (Array.isArray(data.leaderboard)) {
+          this.state.leaderboard = data.leaderboard;
+        }
+
+        this.state.isSynced = true;
+      },
+
+      /**
+       * Syncs all 4 existing bot data commands (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
+       */
+      async syncAll(manual = false) {
+        const syncIcon = document.getElementById('syncIcon');
+        if (syncIcon) syncIcon.classList.add('animate-spin');
+
+        if (!API_CONFIG.WEBHOOK_URL && !this.state.isSynced) {
+          document.getElementById('connectionBanner').classList.remove('hidden');
+          this.updateSyncBadge(false);
+          if (syncIcon) syncIcon.classList.remove('animate-spin');
+          if (manual) {
+            this.showToast('Set API_CONFIG.WEBHOOK_URL to sync live bot data', 'warning');
+          }
+          return;
+        }
+
+        try {
+          const [homeRes, tasksRes, inviteRes, boardRes] = await Promise.all([
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME),
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.TASKS),
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.INVITE),
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD)
+          ]);
+
+          if (homeRes) this.applyBotPayload(homeRes);
+          if (tasksRes) this.applyBotPayload(tasksRes);
+          if (inviteRes) this.applyBotPayload(inviteRes);
+          if (boardRes) this.applyBotPayload(boardRes);
+
+          document.getElementById('connectionBanner').classList.add('hidden');
+          this.updateSyncBadge(true);
+          this.renderAll();
+
+          if (manual) {
+            BOT_BRIDGE.haptic('success');
+            this.showToast('Synced with @MakeMoneyHubBot');
+          }
+        } catch (err) {
+          console.error('Sync error:', err);
+          this.updateSyncBadge(false);
+          if (manual) {
+            BOT_BRIDGE.haptic('error');
+            this.showToast('Sync failed. Check bot webhook connection.', 'error');
+          }
+        } finally {
+          if (syncIcon) syncIcon.classList.remove('animate-spin');
+        }
+      },
+
+      /**
+       * Triggers a specific existing bot command (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
+       */
+      async requestBotCommand(command) {
+        BOT_BRIDGE.haptic('light');
+        if (!API_CONFIG.WEBHOOK_URL) {
+          // Dispatch command directly to @MakeMoneyHubBot via Telegram WebApp sendData
+          const res = await BOT_BRIDGE.callBot(command, {}, { allowSendDataFallback: true });
+          if (res && res.dispatched_via_telegram) {
+            this.showToast(`Sent ${command} to @MakeMoneyHubBot`);
+          } else {
+            this.showToast(`Open inside @MakeMoneyHubBot or set WEBHOOK_URL for ${command}`, 'warning');
+          }
+          return;
+        }
+
+        try {
+          this.showToast(`Syncing ${command}...`);
+          const data = await BOT_BRIDGE.callBot(command);
+          if (data) {
+            this.applyBotPayload(data);
+            this.renderAll();
+            BOT_BRIDGE.haptic('success');
+            this.showToast(`${command} updated`);
+          }
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast(`Failed to execute ${command}`, 'error');
+        }
+      },
+
+      updateSyncBadge(connected) {
+        const badge = document.getElementById('syncIndicator');
+        if (!badge) return;
+        if (connected) {
+          badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Live';
+        } else {
+          badge.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/25';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Standby';
+        }
+      },
+
+      formatMoney(value) {
+        if (value === null || value === undefined || Number.isNaN(Number(value))) {
+          return '—';
+        }
+        const currency = this.state.settings.currency || '';
+        const formatted = Number(value).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        return currency ? `${currency}${formatted}` : formatted;
+      },
+
+      navigate(screenName) {
+        BOT_BRIDGE.haptic('light');
+        this.state.activeScreen = screenName;
+
+        document.querySelectorAll('.screen-view').forEach(el => el.classList.remove('active'));
+        const target = document.getElementById(`screen-${screenName}`);
+        if (target) target.classList.add('active');
+
+        // Highlight bottom nav tab if applicable
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isMatch = btn.getAttribute('data-nav') === screenName;
+          btn.classList.toggle('text-emerald-400', isMatch);
+          btn.classList.toggle('text-gray-400', !isMatch);
+        });
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      openDrawer() {
+        BOT_BRIDGE.haptic('light');
+        document.getElementById('navDrawer').classList.remove('hidden');
+      },
+
+      closeDrawer() {
+        document.getElementById('navDrawer').classList.add('hidden');
+      },
+
+      showToast(message, type = 'success') {
+        const box = document.getElementById('toastBox');
+        const content = document.getElementById('toastContent');
+        const msgEl = document.getElementById('toastMessage');
+
+        msgEl.textContent = message;
+        const borderClass = type === 'error'
+          ? 'border-red-500/50'
+          : type === 'warning'
+            ? 'border-amber-500/50'
+            : 'border-emerald-500/50';
+
+        content.className = `px-4 py-2.5 rounded-2xl bg-gray-900 border ${borderClass} text-xs font-semibold text-white shadow-2xl flex items-center gap-2`;
+        box.classList.remove('hidden');
+
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+          box.classList.add('hidden');
+        }, 3200);
+      },
+
+      /**
+       * =====================================================================
+       * RENDER ALL 8 SCREENS FROM LIVE STATE
+       * =====================================================================
+       */
+      renderAll() {
+        this.renderHome();
+        this.renderTasks();
+        this.renderWithdrawals();
+        this.renderReferrals();
+        this.renderDailyBonus();
+        this.renderHistory();
+        this.renderAbout();
+        this.renderLeaderboard();
+      },
+
+      // 1. Render Home Dashboard
+      renderHome() {
+        const { user, tasks, settings } = this.state;
+        document.getElementById('homeTotalBalance').textContent = this.formatMoney(user.total_balance);
+        document.getElementById('homeTaskEarnings').textContent = this.formatMoney(user.task_earnings);
+        document.getElementById('homeReferralEarnings').textContent = this.formatMoney(user.referral_earnings);
+        document.getElementById('homeLifetimeBadge').textContent = `Lifetime: ${this.formatMoney(user.lifetime_earnings)}`;
+
+        const activeTasksCount = tasks.filter(t => (t.status || 'Active').toLowerCase() === 'active').length;
+        document.getElementById('homeAvailableTasksCount').textContent = activeTasksCount;
+
+        // Daily bonus badge on Home
+        const bonusStatus = this.computeBonusEligibility();
+        const pill = document.getElementById('homeBonusStatusPill');
+        const sub = document.getElementById('homeBonusRewardSub');
+
+        if (settings.daily_bonus_amount !== null) {
+          sub.textContent = `Reward: ${this.formatMoney(settings.daily_bonus_amount)}`;
+        } else {
+          sub.textContent = 'Check daily reward';
+        }
+
+        if (bonusStatus.eligible === true) {
+          pill.textContent = 'Ready to Claim';
+          pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        } else if (bonusStatus.eligible === false) {
+          pill.textContent = 'Cooldown';
+          pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400';
+        } else {
+          pill.textContent = 'Syncing';
+          pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400';
+        }
+
+        // Recent Transactions Preview (max 3)
+        const recentBox = document.getElementById('homeRecentTransactions');
+        const recent = this.state.transactions.slice(0, 3);
+        if (!recent.length) {
+          recentBox.innerHTML = `
+            <div class="text-center py-5 text-xs text-gray-500">
+              No transactions synced yet. Complete tasks or sync with @MakeMoneyHubBot.
+            </div>
+          `;
+        } else {
+          recentBox.innerHTML = recent.map(tx => this.buildTransactionRowHTML(tx)).join('');
+        }
+      },
+
+      // 2. Render Tasks Screen
+      setTaskFilter(filter) {
+        BOT_BRIDGE.haptic('light');
+        this.state.taskFilter = filter;
+        document.querySelectorAll('.task-filter-btn').forEach(btn => {
+          const active = btn.getAttribute('data-task-filter') === filter;
+          btn.className = active
+            ? 'task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-gray-950 shrink-0'
+            : 'task-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0';
+        });
+        this.renderTasks();
+      },
+
+      renderTasks() {
+        const container = document.getElementById('tasksListContainer');
+        const filter = this.state.taskFilter;
+        const filtered = filter === 'ALL'
+          ? this.state.tasks
+          : this.state.tasks.filter(t => (t.status || 'Active').toLowerCase() === filter.toLowerCase());
+
+        if (!filtered.length) {
+          container.innerHTML = `
+            <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-8 text-center space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-gray-800 text-gray-400 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+              </div>
+              <h3 class="text-sm font-bold text-white">No Tasks Available</h3>
+              <p class="text-xs text-gray-400 max-w-xs mx-auto">
+                Dynamic tasks from <code class="text-emerald-400">mmh_platform_settings</code> and <code class="text-emerald-400">ma_tasks</code> will appear here once synced.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map(task => {
+          const status = task.status || 'Active';
+          const statusStyles = this.getTaskStatusBadge(status);
+          const isSubmittable = ['active', 'rejected'].includes(status.toLowerCase());
+
+          return `
+            <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusStyles}">
+                    ${this.escapeHTML(status)}
+                  </span>
+                  <h3 class="text-base font-bold text-white mt-1.5">${this.escapeHTML(task.name || task.title || 'Task')}</h3>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[10px] uppercase tracking-wider text-gray-400">Reward</div>
+                  <div class="text-base font-extrabold font-mono text-emerald-400">${this.formatMoney(task.reward)}</div>
+                </div>
+              </div>
+
+              <p class="text-xs text-gray-300 leading-relaxed bg-gray-950/70 p-3 rounded-2xl border border-gray-800/80">
+                ${this.escapeHTML(task.instructions || 'Follow the registration link and submit valid proof.')}
+              </p>
+
+              ${task.admin_note ? `
+                <div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
+                  <span class="font-bold">Admin Note:</span> ${this.escapeHTML(task.admin_note)}
+                </div>
+              ` : ''}
+
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                ${task.link ? `
+                  <button onclick="BOT_BRIDGE.openExternalLink('${this.escapeAttr(task.link)}')" class="py-2.5 px-3 rounded-2xl bg-gray-800 hover:bg-gray-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <span>Open Link</span>
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                  </button>
+                ` : `<div></div>`}
+
+                <button
+                  ${isSubmittable ? `onclick="App.openProofModal('${this.escapeAttr(String(task.id))}')"` : 'disabled'}
+                  class="py-2.5 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 transition ${
+                    isSubmittable
+                      ? 'bg-emerald-500 hover:bg-emerald-400 text-gray-950 active:scale-95'
+                      : 'bg-gray-800/60 text-gray-500 cursor-not-allowed'
+                  }"
+                >
+                  ${status.toLowerCase() === 'pending' ? 'Under Review' : status.toLowerCase() === 'approved' ? 'Completed' : status.toLowerCase() === 'paused' ? 'Paused' : 'Submit Proof'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      },
+
+      getTaskStatusBadge(status) {
+        switch ((status || '').toLowerCase()) {
+          case 'active':
+            return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+          case 'pending':
+            return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+          case 'approved':
+            return 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+          case 'rejected':
+            return 'bg-red-500/15 text-red-400 border-red-500/30';
+          case 'paused':
+          default:
+            return 'bg-gray-800 text-gray-400 border-gray-700';
+        }
+      },
+
+      openProofModal(taskId) {
+        const task = this.state.tasks.find(t => String(t.id) === String(taskId));
+        if (!task) return;
+
+        BOT_BRIDGE.haptic('light');
+        document.getElementById('proofTaskIdInput').value = task.id;
+        document.getElementById('proofModalTaskTitle').textContent = task.name || task.title || 'Submit Proof';
+        document.getElementById('proofModalInstructions').textContent = task.instructions || 'Upload a clear screenshot showing task completion.';
+        document.getElementById('proofTextInput').value = '';
+        this.clearProofImage();
+
+        const modal = document.getElementById('proofModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      },
+
+      closeProofModal() {
+        const modal = document.getElementById('proofModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      },
+
+      handleProofFileChange(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        document.getElementById('proofFileNameLabel').textContent = file.name;
+
+        // Compress image via Canvas so payload transmits fast & cleanly to Telegram bot webhook
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxDim = 1024;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+            this.state.proofImageBase64 = compressedDataUrl;
+            document.getElementById('proofPreviewImg').src = compressedDataUrl;
+            document.getElementById('proofPreviewWrapper').classList.remove('hidden');
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      },
+
+      clearProofImage() {
+        this.state.proofImageBase64 = null;
+        document.getElementById('proofFileInput').value = '';
+        document.getElementById('proofFileNameLabel').textContent = 'Tap to select screenshot image';
+        document.getElementById('proofPreviewWrapper').classList.add('hidden');
+        document.getElementById('proofPreviewImg').src = '';
+      },
+
+      async submitTaskProof(event) {
+        event.preventDefault();
+        const taskId = document.getElementById('proofTaskIdInput').value;
+        const proofText = document.getElementById('proofTextInput').value.trim();
+
+        if (!proofText && !this.state.proofImageBase64) {
+          this.showToast('Please provide proof text or screenshot', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('proofSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending to Bot Approval Queue...';
+
+        try {
+          const payload = {
+            task_id: taskId,
+            proof_text: proofText,
+            proof_image_base64: this.state.proofImageBase64
+          };
+
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.SUBMIT_PROOF,
+            payload,
+            { allowSendDataFallback: true }
+          );
+
+          // Update local task state to Pending immediately for responsive UX
+          const taskIndex = this.state.tasks.findIndex(t => String(t.id) === String(taskId));
+          if (taskIndex !== -1) {
+            this.state.tasks[taskIndex].status = 'Pending';
+          }
+
+          if (result && result.tasks) {
+            this.applyBotPayload(result);
+          }
+
+          this.renderTasks();
+          this.closeProofModal();
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Proof submitted to @MakeMoneyHubBot approval queue!');
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Submission error. Please try again.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Proof for Approval';
+        }
+      },
+
+      // 3. Render Withdrawals Screen
+      selectWithdrawWallet(walletType) {
+        BOT_BRIDGE.haptic('light');
+        this.state.selectedWithdrawWallet = walletType;
+
+        const taskCard = document.getElementById('walletSelectTask');
+        const refCard = document.getElementById('walletSelectReferral');
+
+        if (walletType === 'task') {
+          taskCard.className = 'p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition';
+          refCard.className = 'p-3.5 rounded-2xl border border-gray-800 bg-gray-900 text-left transition';
+        } else {
+          refCard.className = 'p-3.5 rounded-2xl border-2 border-amber-500 bg-amber-500/10 text-left transition';
+          taskCard.className = 'p-3.5 rounded-2xl border border-gray-800 bg-gray-900 text-left transition';
+        }
+
+        this.updateWithdrawEligibilityHint();
+      },
+
+      renderWithdrawals() {
+        const { user, settings, withdrawals } = this.state;
+
+        document.getElementById('withdrawTaskBalDisplay').textContent = this.formatMoney(user.task_earnings);
+        document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_earnings);
+
+        document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_task_withdraw)}`;
+        document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_referral_withdraw)}`;
+
+        document.getElementById('withdrawScheduleText').textContent =
+          settings.withdrawal_schedule || 'Withdrawals follow the official schedule configured in mmh_platform_settings.';
+
+        // Populate payment methods from settings
+        const methodSelect = document.getElementById('withdrawMethodInput');
+        const methods = Array.isArray(settings.withdrawal_methods) && settings.withdrawal_methods.length
+          ? settings.withdrawal_methods
+          : ['Bank Transfer', 'USDT (TRC20)', 'USDT (BEP20)', 'Mobile Money'];
+
+        methodSelect.innerHTML = methods.map(m => `<option value="${this.escapeAttr(m)}">${this.escapeHTML(m)}</option>`).join('');
+
+        this.updateWithdrawEligibilityHint();
+
+        // Render Withdrawal History
+        const histBox = document.getElementById('withdrawalHistoryContainer');
+        if (!withdrawals.length) {
+          histBox.innerHTML = `
+            <div class="text-center py-5 text-xs text-gray-500">
+              No withdrawal requests recorded yet.
+            </div>
+          `;
+        } else {
+          histBox.innerHTML = withdrawals.map(w => {
+            const st = (w.status || 'Pending').toLowerCase();
+            const badgeClass = st === 'paid' || st === 'approved'
+              ? 'bg-emerald-500/15 text-emerald-400'
+              : st === 'rejected'
+                ? 'bg-red-500/15 text-red-400'
+                : 'bg-amber-500/15 text-amber-400';
+
+            return `
+              <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-white capitalize">${this.escapeHTML(w.wallet_type || 'Wallet')} Withdrawal</div>
+                  <div class="text-[11px] text-gray-400 mt-0.5">${this.escapeHTML(w.method || '')} • ${this.escapeHTML(w.date || '')}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-bold font-mono text-white">${this.formatMoney(w.amount)}</div>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">
+                    ${this.escapeHTML(w.status || 'Pending')}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      },
+
+      updateWithdrawEligibilityHint() {
+        const isTask = this.state.selectedWithdrawWallet === 'task';
+        const available = isTask ? this.state.user.task_earnings : this.state.user.referral_earnings;
+        const minReq = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
+        const hintEl = document.getElementById('withdrawEligibilityHint');
+
+        if (available === null || minReq === null) {
+          hintEl.textContent = 'Syncing balance & minimum threshold from bot settings...';
+          hintEl.className = 'text-[11px] text-gray-400 mt-1.5';
+          return;
+        }
+
+        if (Number(available) >= Number(minReq)) {
+          hintEl.textContent = `Eligible! Available: ${this.formatMoney(available)} (Min: ${this.formatMoney(minReq)})`;
+          hintEl.className = 'text-[11px] text-emerald-400 mt-1.5';
+        } else {
+          hintEl.textContent = `Minimum required is ${this.formatMoney(minReq)}. Current balance: ${this.formatMoney(available)}.`;
+          hintEl.className = 'text-[11px] text-amber-400 mt-1.5';
+        }
+      },
+
+      fillMaxWithdraw() {
+        BOT_BRIDGE.haptic('light');
+        const isTask = this.state.selectedWithdrawWallet === 'task';
+        const available = isTask ? this.state.user.task_earnings : this.state.user.referral_earnings;
+        if (available !== null && available !== undefined) {
+          document.getElementById('withdrawAmountInput').value = available;
+        }
+      },
+
+      async submitWithdrawal(event) {
+        event.preventDefault();
+        const walletType = this.state.selectedWithdrawWallet;
+        const amount = parseFloat(document.getElementById('withdrawAmountInput').value);
+        const method = document.getElementById('withdrawMethodInput').value;
+        const accountDetails = document.getElementById('withdrawAccountInput').value.trim();
+
+        const available = walletType === 'task' ? this.state.user.task_earnings : this.state.user.referral_earnings;
+        const minReq = walletType === 'task' ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
+
+        if (Number.isNaN(amount) || amount <= 0) {
+          this.showToast('Enter a valid withdrawal amount', 'warning');
+          return;
+        }
+
+        if (minReq !== null && amount < Number(minReq)) {
+          BOT_BRIDGE.haptic('warning');
+          this.showToast(`Minimum withdrawal for ${walletType} wallet is ${this.formatMoney(minReq)}`, 'warning');
+          return;
+        }
+
+        if (available !== null && amount > Number(available)) {
+          BOT_BRIDGE.haptic('warning');
+          this.showToast(`Insufficient ${walletType} earnings balance`, 'error');
+          return;
+        }
+
+        const btn = document.getElementById('withdrawSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Submitting Request...';
+
+        try {
+          const payload = {
+            wallet_type: walletType,
+            amount,
+            method,
+            account_details: accountDetails
+          };
+
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.WITHDRAW,
+            payload,
+            { allowSendDataFallback: true }
+          );
+
+          if (result) {
+            this.applyBotPayload(result);
+            this.renderAll();
+          }
+
+          document.getElementById('withdrawForm').reset();
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Withdrawal request routed to @MakeMoneyHubBot!');
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Failed to submit withdrawal request', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Submit Withdrawal Request';
+        }
+      },
+
+      // 4. Render Referrals Screen
+      renderReferrals() {
+        const { referrals, user, settings } = this.state;
+        document.getElementById('refScreenEarnings').textContent = this.formatMoney(user.referral_earnings);
+        document.getElementById('refTotalInvited').textContent = referrals.total_invited ?? 0;
+        document.getElementById('refPendingCount').textContent = referrals.pending_referrals ?? 0;
+        document.getElementById('refSuccessfulCount').textContent = referrals.successful_referrals ?? 0;
+
+        const refLink = referrals.referral_link || (user.id ? `https://t.me/${API_CONFIG.BOT_USERNAME}?start=${user.id}` : `https://t.me/${API_CONFIG.BOT_USERNAME}`);
+        document.getElementById('referralLinkInput').value = refLink;
+
+        document.getElementById('referralRuleText').textContent =
+          settings.referral_rule || 'Referral commissions are credited automatically once your invited friend completes the qualification criteria defined in mmh_platform_settings.';
+      },
+
+      async copyReferralLink() {
+        BOT_BRIDGE.haptic('light');
+        const input = document.getElementById('referralLinkInput');
+        try {
+          await navigator.clipboard.writeText(input.value);
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Referral link copied!');
+        } catch (e) {
+          input.select();
+          document.execCommand('copy');
+          this.showToast('Referral link copied!');
+        }
+      },
+
+      shareReferralLink() {
+        BOT_BRIDGE.haptic('light');
+        const link = document.getElementById('referralLinkInput').value;
+        const shareText = encodeURIComponent('Join MAKE MONEY HUB on Telegram and earn from verified tasks & daily rewards!');
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${shareText}`;
+        BOT_BRIDGE.openTelegramLink(shareUrl);
+      },
+
+      // 5. Render Daily Bonus Screen & 24-Hour Cooldown Timer
+      computeBonusEligibility() {
+        const { user } = this.state;
+        if (user.bonus_eligible === true) {
+          return { eligible: true, remainingMs: 0 };
+        }
+        if (!user.last_bonus_claim) {
+          return { eligible: user.bonus_eligible, remainingMs: 0 };
+        }
+
+        // Normalize timestamp (seconds vs ms)
+        const lastMs = user.last_bonus_claim < 1e12 ? user.last_bonus_claim * 1000 : user.last_bonus_claim;
+        const cooldownMs = 24 * 60 * 60 * 1000;
+        const nextEligibleAt = lastMs + cooldownMs;
+        const remainingMs = nextEligibleAt - Date.now();
+
+        if (remainingMs <= 0) {
+          return { eligible: true, remainingMs: 0 };
+        }
+        return { eligible: false, remainingMs };
+      },
+
+      renderDailyBonus() {
+        const { settings } = this.state;
+        document.getElementById('bonusRewardAmountDisplay').textContent = this.formatMoney(settings.daily_bonus_amount);
+
+        clearInterval(this.state.countdownInterval);
+        this.updateBonusTimerUI();
+        this.state.countdownInterval = setInterval(() => this.updateBonusTimerUI(), 1000);
+      },
+
+      updateBonusTimerUI() {
+        const status = this.computeBonusEligibility();
+        const timerEl = document.getElementById('bonusCountdownTimer');
+        const labelEl = document.getElementById('bonusCooldownLabel');
+        const btn = document.getElementById('claimBonusBtn');
+
+        if (status.eligible === true) {
+          labelEl.textContent = 'Status';
+          timerEl.textContent = 'Available Now!';
+          timerEl.className = 'text-lg font-bold font-mono text-emerald-400 mt-0.5';
+          btn.disabled = false;
+          btn.textContent = 'Claim Daily Bonus';
+          btn.className = 'w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 active:scale-[0.99] transition cursor-pointer';
+        } else if (status.eligible === false && status.remainingMs > 0) {
+          const totalSec = Math.floor(status.remainingMs / 1000);
+          const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+          const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+          const secs = String(totalSec % 60).padStart(2, '0');
+
+          labelEl.textContent = 'Next Bonus Unlocks In';
+          timerEl.textContent = `${hrs}h : ${mins}m : ${secs}s`;
+          timerEl.className = 'text-lg font-bold font-mono text-amber-400 mt-0.5';
+          btn.disabled = true;
+          btn.textContent = '24-Hour Cooldown Active';
+          btn.className = 'w-full py-3.5 rounded-2xl bg-gray-800 text-gray-500 font-bold text-sm cursor-not-allowed';
+        } else {
+          labelEl.textContent = 'Cooldown Status';
+          timerEl.textContent = 'Awaiting Bot Sync';
+          timerEl.className = 'text-sm font-semibold font-mono text-gray-400 mt-0.5';
+          btn.disabled = false;
+          btn.textContent = 'Check & Claim via Bot';
+          btn.className = 'w-full py-3.5 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-sm active:scale-[0.99] transition';
+        }
+      },
+
+      async claimDailyBonus() {
+        const btn = document.getElementById('claimBonusBtn');
+        btn.disabled = true;
+        btn.textContent = 'Claiming Bonus...';
+
+        try {
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.CLAIM_BONUS,
+            {},
+            { allowSendDataFallback: true }
+          );
+
+          if (result) {
+            this.applyBotPayload(result);
+            this.renderAll();
+          }
+
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Daily bonus request processed by @MakeMoneyHubBot!');
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Unable to claim bonus right now', 'error');
+        } finally {
+          this.updateBonusTimerUI();
+        }
+      },
+
+      // 6. Render Earnings History Screen
+      setHistoryFilter(filter) {
+        BOT_BRIDGE.haptic('light');
+        this.state.historyFilter = filter;
+        document.querySelectorAll('.hist-filter-btn').forEach(btn => {
+          const active = btn.getAttribute('data-hist-filter') === filter;
+          btn.className = active
+            ? 'hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-gray-950 shrink-0'
+            : 'hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0';
+        });
+        this.renderHistory();
+      },
+
+      renderHistory() {
+        const container = document.getElementById('fullHistoryContainer');
+        const filter = this.state.historyFilter;
+        const list = filter === 'ALL'
+          ? this.state.transactions
+          : this.state.transactions.filter(t => (t.type || '').toLowerCase() === filter.toLowerCase());
+
+        if (!list.length) {
+          container.innerHTML = `
+            <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-8 text-center space-y-2">
+              <h3 class="text-sm font-bold text-white">No Ledger Entries Found</h3>
+              <p class="text-xs text-gray-400">
+                Genuine task rewards, referral commissions, daily bonuses, and withdrawals from your bot account will display here.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map(tx => this.buildTransactionRowHTML(tx)).join('');
+      },
+
+      buildTransactionRowHTML(tx) {
+        const type = (tx.type || 'task').toLowerCase();
+        const isDebit = type === 'withdrawal' || Number(tx.amount) < 0;
+        const amountColor = isDebit ? 'text-rose-400' : 'text-emerald-400';
+        const prefix = isDebit ? '-' : '+';
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-gray-900/90 border border-gray-800/90 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${this.escapeHTML(tx.description || 'Account Transaction')}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5 capitalize">${this.escapeHTML(type)} • ${this.escapeHTML(tx.date || '')}</div>
+            </div>
+            <div class="text-xs font-extrabold font-mono shrink-0 ${amountColor}">
+              ${prefix}${this.format
