@@ -1141,52 +1141,60 @@
        * Merges genuine backend data from `@MakeMoneyHubBot` into app state
        */
       applyBotPayload(data) {
-        if (!data || typeof data !== 'object') return;
+        if (!data) return;
 
-        // 1. Central settings (`mmh_platform_settings`)
+        // Accept direct TBC responses and common Worker/API response envelopes.
+        let payload = data;
+        for (let depth = 0; depth < 4; depth++) {
+          if (typeof payload === 'string') {
+            try { payload = JSON.parse(payload); } catch (e) { break; }
+          }
+          if (!payload || typeof payload !== 'object') return;
+          const nested = payload.data || payload.result || payload.body || payload.response;
+          if (nested && typeof nested === 'object') payload = nested;
+          else break;
+        }
+        if (!payload || typeof payload !== 'object') return;
+        data = payload;
+
+        // 1. Central settings
         const incomingSettings = data.mmh_platform_settings || data.settings;
         if (incomingSettings && typeof incomingSettings === 'object') {
           this.state.settings = { ...this.state.settings, ...incomingSettings };
         }
 
-        // 2. User wallet & balances (`ma_home`)
-        const incomingUser = data.user || data.home || data;
-        if (incomingUser) {
-          if (incomingUser.total_balance !== undefined) this.state.user.total_balance = Number(incomingUser.total_balance);
-          if (incomingUser.task_earnings !== undefined) this.state.user.task_earnings = Number(incomingUser.task_earnings);
-          if (incomingUser.referral_earnings !== undefined) this.state.user.referral_earnings = Number(incomingUser.referral_earnings);
-          if (incomingUser.lifetime_earnings !== undefined) this.state.user.lifetime_earnings = Number(incomingUser.lifetime_earnings);
+        // 2. User wallet & balances
+        const incomingUser = data.user || data.home || data.payload?.user || data.payload?.home || data;
+        if (incomingUser && typeof incomingUser === 'object') {
+          ['total_balance', 'task_earnings', 'referral_earnings', 'lifetime_earnings'].forEach((field) => {
+            if (incomingUser[field] !== undefined && incomingUser[field] !== null && incomingUser[field] !== '') {
+              const value = Number(incomingUser[field]);
+              if (Number.isFinite(value)) this.state.user[field] = value;
+            }
+          });
           if (incomingUser.last_bonus_claim !== undefined) this.state.user.last_bonus_claim = incomingUser.last_bonus_claim;
           if (incomingUser.bonus_eligible !== undefined) this.state.user.bonus_eligible = Boolean(incomingUser.bonus_eligible);
+          if (incomingUser.id !== undefined && incomingUser.id !== null) this.state.user.id = incomingUser.id;
         }
 
-        // 3. Tasks (`ma_tasks`)
-        if (Array.isArray(data.tasks)) {
-          this.state.tasks = data.tasks;
-        }
+        // 3. Tasks
+        if (Array.isArray(data.tasks)) this.state.tasks = data.tasks;
 
-        // 4. Referrals (`ma_invite`)
+        // 4. Referrals
         const incomingRef = data.referrals || data.invite;
         if (incomingRef && typeof incomingRef === 'object') {
           this.state.referrals = { ...this.state.referrals, ...incomingRef };
         }
 
         // 5. Transactions & Withdrawals
-        if (Array.isArray(data.transactions)) {
-          this.state.transactions = data.transactions;
-        }
-        if (Array.isArray(data.withdrawals)) {
-          this.state.withdrawals = data.withdrawals;
-        }
+        if (Array.isArray(data.transactions)) this.state.transactions = data.transactions;
+        if (Array.isArray(data.withdrawals)) this.state.withdrawals = data.withdrawals;
 
-        // 6. Leaderboard (`ma_board`)
-        if (Array.isArray(data.leaderboard)) {
-          this.state.leaderboard = data.leaderboard;
-        }
+        // 6. Leaderboard
+        if (Array.isArray(data.leaderboard)) this.state.leaderboard = data.leaderboard;
 
         this.state.isSynced = true;
       },
-
       /**
        * Syncs all 4 existing bot data commands (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
        */
