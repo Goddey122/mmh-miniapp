@@ -944,6 +944,31 @@
         return this.tg ? this.tg.initData : '';
       },
 
+      // Unwrap common HTTP/webhook response envelopes before the UI reads bot data.
+      normalizeResponse(responseData) {
+        let current = responseData;
+        for (let i = 0; i < 5; i++) {
+          if (typeof current === 'string') {
+            try { current = JSON.parse(current); } catch (e) { return current; }
+          }
+          if (!current || typeof current !== 'object' || Array.isArray(current)) return current;
+
+          const hasBotFields = [
+            'user', 'home', 'total_balance', 'task_earnings',
+            'referral_earnings', 'tasks', 'referrals', 'invite',
+            'leaderboard', 'transactions', 'withdrawals'
+          ].some(key => current[key] !== undefined);
+
+          if (hasBotFields) return current;
+
+          const wrapperKey = ['result', 'data', 'body', 'response', 'payload']
+            .find(key => current[key] !== undefined && current[key] !== null);
+          if (!wrapperKey) return current;
+          current = current[wrapperKey];
+        }
+        return current;
+      },
+
       haptic(type = 'light') {
         try {
           if (this.tg && this.tg.HapticFeedback) {
@@ -993,7 +1018,8 @@
             } catch (e) {}
             throw new Error(`HTTP ${response.status}: ${String(detail).slice(0, 220)}`);
           }
-          const responseData = await response.json();
+          const rawResponseData = await response.json();
+          const responseData = this.normalizeResponse(rawResponseData);
           if (responseData && responseData.ok === false) {
             throw new Error(responseData.error || 'Backend rejected the request');
           }
@@ -1211,6 +1237,17 @@
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.INVITE),
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD)
           ]);
+
+          // Do not report LIVE unless the home response actually contains all wallet balances.
+          const homeUser = homeRes && (homeRes.user || homeRes.home || homeRes);
+          const walletFieldsPresent = homeUser &&
+            homeUser.total_balance !== undefined &&
+            homeUser.task_earnings !== undefined &&
+            homeUser.referral_earnings !== undefined;
+
+          if (!walletFieldsPresent) {
+            throw new Error('The gateway response did not contain total, task and referral balances.');
+          }
 
           if (homeRes) this.applyBotPayload(homeRes);
           if (tasksRes) this.applyBotPayload(tasksRes);
