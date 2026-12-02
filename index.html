@@ -1269,6 +1269,20 @@
         }
       },
 
+      escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[char]);
+      },
+
+      escapeAttr(value) {
+        return this.escapeHTML(value);
+      },
+
       formatMoney(value) {
         if (value === null || value === undefined || Number.isNaN(Number(value))) {
           return '—';
@@ -1966,4 +1980,19 @@
               <div class="text-[11px] text-gray-400 mt-0.5 capitalize">${this.escapeHTML(type)} • ${this.escapeHTML(tx.date || '')}</div>
             </div>
             <div class="text-xs font-extrabold font-mono shrink-0 ${amountColor}">
-              ${prefix}${this.format
+              ${prefix}${this.formatMoney(Math.abs(Number(tx.amount) || 0))}
+            </div>
+          </div>
+        `;
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      App.init().catch(error => {
+        console.error('MAKE MONEY HUB Mini App initialization failed:', error);
+        App.updateSyncBadge(false);
+      });
+    });
+  </script>
+</body>
+</html>
