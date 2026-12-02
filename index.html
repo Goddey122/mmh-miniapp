@@ -984,9 +984,20 @@
           });
 
           if (!response.ok) {
-            throw new Error(`Bot API returned HTTP ${response.status}`);
+            const errorText = await response.text();
+            let detail = errorText;
+            try {
+              const errorData = JSON.parse(errorText);
+              detail = errorData.error || errorData.details?.error || errorData.details?.message || errorText;
+              if (typeof errorData.details === 'string') detail = errorData.details;
+            } catch (e) {}
+            throw new Error(`HTTP ${response.status}: ${String(detail).slice(0, 220)}`);
           }
-          return await response.json();
+          const responseData = await response.json();
+          if (responseData && responseData.ok === false) {
+            throw new Error(responseData.error || 'Backend rejected the request');
+          }
+          return responseData;
         }
 
         // 2. If no HTTP Webhook URL is set, check if action should trigger Telegram sendData()
@@ -1219,7 +1230,7 @@
           this.updateSyncBadge(false);
           if (manual) {
             BOT_BRIDGE.haptic('error');
-            this.showToast('Sync failed. Check bot webhook connection.', 'error');
+            this.showToast(`Sync failed: ${err.message || 'Unknown error'}`, 'error');
           }
         } finally {
           if (syncIcon) syncIcon.classList.remove('animate-spin');
