@@ -1214,7 +1214,17 @@
         }
 
         // 5. Transactions & Withdrawals
-        if (Array.isArray(data.transactions)) this.state.transactions = data.transactions;
+        const incomingTransactions = Array.isArray(data.transactions)
+          ? data.transactions
+          : Array.isArray(data.transaction_history)
+            ? data.transaction_history
+            : Array.isArray(data.user?.transactions)
+              ? data.user.transactions
+              : Array.isArray(data.user?.transaction_history)
+                ? data.user.transaction_history
+                : null;
+
+        if (incomingTransactions) this.state.transactions = incomingTransactions;
         if (Array.isArray(data.withdrawals)) this.state.withdrawals = data.withdrawals;
 
         // 6. Leaderboard
@@ -2025,7 +2035,40 @@
         const filter = this.state.historyFilter;
         const list = filter === 'ALL'
           ? this.state.transactions
-          : this.state.transactions.filter(t => (t.type || '').toLowerCase() === filter.toLowerCase());
+          : this.state.transactions.filter(t => {
+              const type = String(t.type || '').toLowerCase();
+              const transaction = String(t.transaction || '').toLowerCase();
+              const source = String(t.source || '').toLowerCase();
+              const description = String(t.description || '').toLowerCase();
+              const wallet = String(t.wallet || '').toLowerCase();
+
+              if (filter === 'withdrawal') {
+                return type === 'withdrawal' ||
+                  transaction.includes('withdrawal') ||
+                  source.includes('withdrawal');
+              }
+
+              if (filter === 'task') {
+                return type === 'task' ||
+                  source.includes('task') ||
+                  wallet.includes('task');
+              }
+
+              if (filter === 'referral') {
+                return type === 'referral' ||
+                  source.includes('referral') ||
+                  wallet.includes('referral');
+              }
+
+              if (filter === 'bonus') {
+                return type === 'bonus' ||
+                  source.includes('bonus') ||
+                  transaction.includes('bonus') ||
+                  description.includes('bonus');
+              }
+
+              return type === filter.toLowerCase();
+            });
 
         if (!list.length) {
           container.innerHTML = `
@@ -2043,16 +2086,37 @@
       },
 
       buildTransactionRowHTML(tx) {
-        const type = (tx.type || 'task').toLowerCase();
-        const isDebit = type === 'withdrawal' || Number(tx.amount) < 0;
+        const type = String(tx.type || 'task').toLowerCase();
+        const transaction = String(tx.transaction || '').toLowerCase();
+        const source = String(tx.source || '').toLowerCase();
+
+        const isDebit =
+          type === 'debit' ||
+          type === 'withdrawal' ||
+          type === 'deduction' ||
+          transaction.includes('withdrawal') ||
+          transaction.includes('deduction') ||
+          source.includes('withdrawal') ||
+          source.includes('deduction') ||
+          Number(tx.amount) < 0;
+
         const amountColor = isDebit ? 'text-rose-400' : 'text-emerald-400';
         const prefix = isDebit ? '-' : '+';
+        const transactionLabel = tx.transaction ||
+          (isDebit ? 'Debit' : (tx.type || 'Credit'));
+        const wallet = tx.wallet ||
+          (source.includes('referral') ? 'Referral Wallet' :
+            source.includes('task') ? 'Task Wallet' : 'Wallet');
+        const reference = tx.reference || tx.ref || tx.request_reference || '';
+        const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
+        const date = tx.date || tx.timestamp || '';
 
         return `
           <div class="p-3.5 rounded-2xl bg-gray-900/90 border border-gray-800/90 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${this.escapeHTML(tx.description || 'Account Transaction')}</div>
-              <div class="text-[11px] text-gray-400 mt-0.5 capitalize">${this.escapeHTML(type)} • ${this.escapeHTML(tx.date || '')}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-white truncate">${this.escapeHTML(title)}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">${this.escapeHTML(transactionLabel)} • ${this.escapeHTML(wallet)} • ${this.escapeHTML(date)}</div>
+              ${reference ? `<div class="text-[10px] text-gray-500 mt-1 break-all">Ref: ${this.escapeHTML(reference)}</div>` : ''}
             </div>
             <div class="text-xs font-extrabold font-mono shrink-0 ${amountColor}">
               ${prefix}${this.formatMoney(Math.abs(Number(tx.amount) || 0))}
