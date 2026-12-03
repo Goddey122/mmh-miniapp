@@ -1166,12 +1166,39 @@
         // 2. User wallet & balances
         const incomingUser = data.user || data.home || data.payload?.user || data.payload?.home || data;
         if (incomingUser && typeof incomingUser === 'object') {
-          ['total_balance', 'task_earnings', 'referral_earnings', 'lifetime_earnings'].forEach((field) => {
-            if (incomingUser[field] !== undefined && incomingUser[field] !== null && incomingUser[field] !== '') {
-              const value = Number(incomingUser[field]);
-              if (Number.isFinite(value)) this.state.user[field] = value;
+          // Accept both Mini App field names and the wallet names used by the bot.
+          // Task and referral balances are read separately; never derive them from total balance.
+          const walletSources = [
+            incomingUser,
+            incomingUser.wallet,
+            incomingUser.balances,
+            data.wallet,
+            data.balances,
+            data
+          ].filter(source => source && typeof source === 'object');
+
+          const walletAliases = {
+            total_balance: ['total_balance', 'balance'],
+            task_earnings: ['task_earnings', 'task_balance'],
+            referral_earnings: ['referral_earnings', 'referral_balance'],
+            lifetime_earnings: ['lifetime_earnings', 'total_earned', 'earned']
+          };
+
+          Object.entries(walletAliases).forEach(([target, aliases]) => {
+            for (const source of walletSources) {
+              const key = aliases.find(alias =>
+                source[alias] !== undefined &&
+                source[alias] !== null &&
+                source[alias] !== ''
+              );
+              if (key !== undefined) {
+                const value = Number(source[key]);
+                if (Number.isFinite(value)) this.state.user[target] = value;
+                break;
+              }
             }
           });
+
           if (incomingUser.last_bonus_claim !== undefined) this.state.user.last_bonus_claim = incomingUser.last_bonus_claim;
           if (incomingUser.bonus_eligible !== undefined) this.state.user.bonus_eligible = Boolean(incomingUser.bonus_eligible);
           if (incomingUser.id !== undefined && incomingUser.id !== null) this.state.user.id = incomingUser.id;
