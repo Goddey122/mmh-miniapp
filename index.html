@@ -1284,7 +1284,12 @@
             const responseKeys = Object.keys(homeData).slice(0, 12).join(', ') || 'none';
             const homeError = homeData.error ?? homeData.message ?? homeData.details ?? 'no error text returned';
             const errorText = typeof homeError === 'string' ? homeError : JSON.stringify(homeError);
-            this.showToast('Wallet check: ' + status + '. Backend: ' + String(errorText).slice(0, 180) + '. Keys: ' + responseKeys, 'warning');
+            const diagnostic = homeData.diagnostic && typeof homeData.diagnostic === 'object'
+              ? ' Header found=' + String(homeData.diagnostic.header_found) +
+                ', received length=' + String(homeData.diagnostic.received_header_length) +
+                ', expected length=' + String(homeData.diagnostic.expected_secret_length)
+              : '';
+            this.showToast('Wallet check: ' + status + '. Backend: ' + String(errorText).slice(0, 120) + '.' + diagnostic + '. Keys: ' + responseKeys, 'warning');
           }
         } catch (err) {
           console.error('Sync error:', err);
