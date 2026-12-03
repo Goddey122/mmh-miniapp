@@ -1258,7 +1258,31 @@
 
           if (manual) {
             BOT_BRIDGE.haptic('success');
-            this.showToast('Synced with @MakeMoneyHubBot');
+            // Show the actual HOME response shape; HTTP success alone is not wallet sync.
+            const unwrapForDiagnostics = (value) => {
+              let current = value;
+              for (let i = 0; i < 4 && current && typeof current === 'object'; i++) {
+                const nested = current.data || current.result || current.body || current.response;
+                if (!nested || typeof nested !== 'object') break;
+                current = nested;
+              }
+              return current && typeof current === 'object' ? current : {};
+            };
+            const homeData = unwrapForDiagnostics(homeRes);
+            const homeUser = homeData.user || homeData.home || homeData.payload?.user || homeData.payload?.home || homeData;
+            const sources = [homeUser, homeUser?.wallet, homeUser?.balances, homeData.wallet, homeData.balances, homeData]
+              .filter(source => source && typeof source === 'object');
+            const aliases = {
+              total: ['total_balance', 'balance'],
+              task: ['task_earnings', 'task_balance'],
+              referral: ['referral_earnings', 'referral_balance'],
+              lifetime: ['lifetime_earnings', 'total_earned', 'earned']
+            };
+            const status = Object.entries(aliases).map(([label, keys]) =>
+              label + '=' + (sources.some(source => keys.some(key => source[key] !== undefined && source[key] !== null && source[key] !== '')) ? 'received' : 'MISSING')
+            ).join(', ');
+            const responseKeys = Object.keys(homeData).slice(0, 12).join(', ') || 'none';
+            this.showToast('Wallet check: ' + status + '. Home keys: ' + responseKeys, 'warning');
           }
         } catch (err) {
           console.error('Sync error:', err);
