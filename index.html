@@ -744,7 +744,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1.5">Upload Screenshot Proof</label>
+          <label id="proofPrimaryTitle" class="block text-xs font-medium text-gray-300 mb-1.5">Upload Screenshot Proof</label>
           <label for="proofFileInput" class="file-dropzone rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
             <svg class="w-7 h-7 text-emerald-400 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -752,15 +752,35 @@
             <span id="proofFileNameLabel" class="text-xs font-semibold text-gray-200">Tap to select screenshot image</span>
             <span class="text-[11px] text-gray-500 mt-0.5">PNG, JPG or WEBP (auto-compressed for bot review)</span>
           </label>
-          <input type="file" id="proofFileInput" accept="image/*" class="hidden" onchange="App.handleProofFileChange(event)" />
+          <input type="file" id="proofFileInput" accept="image/*" class="hidden" onchange="App.handleProofFileChange(event, 'primary')" />
         </div>
 
-        <!-- Image Preview -->
+        <!-- First Screenshot Preview -->
         <div id="proofPreviewWrapper" class="hidden relative rounded-2xl overflow-hidden border border-gray-800 bg-gray-950">
           <img id="proofPreviewImg" src="" alt="Proof Preview" class="w-full max-h-44 object-contain" />
           <button type="button" onclick="App.clearProofImage()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-red-400 text-xs font-semibold">
             Remove
           </button>
+        </div>
+
+        <!-- Task 5 Dashboard Screenshot -->
+        <div id="task5DashboardProofField" class="hidden space-y-2">
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Second Screenshot — Dashboard</label>
+          <label for="proofDashboardFileInput" class="file-dropzone rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition">
+            <svg class="w-7 h-7 text-emerald-400 mb-1.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span id="proofDashboardFileNameLabel" class="text-xs font-semibold text-gray-200">Tap to select dashboard screenshot</span>
+            <span class="text-[11px] text-gray-500 mt-0.5">PNG, JPG or WEBP (auto-compressed)</span>
+          </label>
+          <input type="file" id="proofDashboardFileInput" accept="image/*" class="hidden" onchange="App.handleProofFileChange(event, 'dashboard')" />
+
+          <div id="proofDashboardPreviewWrapper" class="hidden relative rounded-2xl overflow-hidden border border-gray-800 bg-gray-950">
+            <img id="proofDashboardPreviewImg" src="" alt="Dashboard Proof Preview" class="w-full max-h-44 object-contain" />
+            <button type="button" onclick="App.clearProofImage('dashboard')" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-red-400 text-xs font-semibold">
+              Remove
+            </button>
+          </div>
         </div>
 
         <button type="submit" id="proofSubmitBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
@@ -1041,6 +1061,7 @@
         taskFilter: 'ALL',
         historyFilter: 'ALL',
         proofImageBase64: null,
+        proofDashboardBase64: null,
         countdownInterval: null,
 
         // Central Settings (`mmh_platform_settings`) — populated from bot
@@ -1611,6 +1632,15 @@
         document.getElementById('proofTextInput').value = '';
         this.clearProofImage();
 
+        const isTask5 = String(task.id) === '5';
+        document.getElementById('task5DashboardProofField').classList.toggle('hidden', !isTask5);
+        document.getElementById('proofPrimaryTitle').textContent = isTask5
+          ? 'First Screenshot — Registration'
+          : 'Upload Screenshot Proof';
+        document.getElementById('proofFileNameLabel').textContent = isTask5
+          ? 'Tap to select registration screenshot'
+          : 'Tap to select screenshot image';
+
         const modal = document.getElementById('proofModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -1622,13 +1652,18 @@
         modal.classList.remove('flex');
       },
 
-      handleProofFileChange(event) {
+      handleProofFileChange(event, slot = 'primary') {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
 
-        document.getElementById('proofFileNameLabel').textContent = file.name;
+        const isDashboard = slot === 'dashboard';
+        const labelId = isDashboard ? 'proofDashboardFileNameLabel' : 'proofFileNameLabel';
+        const previewId = isDashboard ? 'proofDashboardPreviewImg' : 'proofPreviewImg';
+        const wrapperId = isDashboard ? 'proofDashboardPreviewWrapper' : 'proofPreviewWrapper';
 
-        // Compress image via Canvas so payload transmits fast & cleanly to Telegram bot webhook
+        document.getElementById(labelId).textContent = file.name;
+
+        // Compress image via Canvas so payload transmits fast & cleanly to Telegram bot webhook.
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
@@ -1637,6 +1672,7 @@
             const maxDim = 1024;
             let w = img.width;
             let h = img.height;
+
             if (w > maxDim || h > maxDim) {
               if (w > h) {
                 h = Math.round((h * maxDim) / w);
@@ -1646,25 +1682,54 @@
                 h = maxDim;
               }
             }
+
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
+
             const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
 
-            this.state.proofImageBase64 = compressedDataUrl;
-            document.getElementById('proofPreviewImg').src = compressedDataUrl;
-            document.getElementById('proofPreviewWrapper').classList.remove('hidden');
+            if (isDashboard) {
+              this.state.proofDashboardBase64 = compressedDataUrl;
+            } else {
+              this.state.proofImageBase64 = compressedDataUrl;
+            }
+
+            document.getElementById(previewId).src = compressedDataUrl;
+            document.getElementById(wrapperId).classList.remove('hidden');
           };
+
+          img.onerror = () => {
+            this.showToast('Unable to read this image. Please choose another screenshot.', 'error');
+          };
+
           img.src = e.target.result;
         };
+
+        reader.onerror = () => {
+          this.showToast('Unable to read this file. Please try another image.', 'error');
+        };
+
         reader.readAsDataURL(file);
       },
 
-      clearProofImage() {
+      clearProofImage(slot) {
+        if (slot === 'dashboard') {
+          this.state.proofDashboardBase64 = null;
+          document.getElementById('proofDashboardFileInput').value = '';
+          document.getElementById('proofDashboardFileNameLabel').textContent = 'Tap to select dashboard screenshot';
+          document.getElementById('proofDashboardPreviewWrapper').classList.add('hidden');
+          document.getElementById('proofDashboardPreviewImg').src = '';
+          return;
+        }
+
         this.state.proofImageBase64 = null;
         document.getElementById('proofFileInput').value = '';
-        document.getElementById('proofFileNameLabel').textContent = 'Tap to select screenshot image';
+        document.getElementById('proofFileNameLabel').textContent =
+          document.getElementById('proofTaskIdInput').value === '5'
+            ? 'Tap to select registration screenshot'
+            : 'Tap to select screenshot image';
         document.getElementById('proofPreviewWrapper').classList.add('hidden');
         document.getElementById('proofPreviewImg').src = '';
       },
@@ -1674,8 +1739,18 @@
         const taskId = document.getElementById('proofTaskIdInput').value;
         const proofText = document.getElementById('proofTextInput').value.trim();
 
-        if (!proofText && !this.state.proofImageBase64) {
-          this.showToast('Please provide proof text or screenshot', 'warning');
+        const isTask5 = String(taskId) === '5';
+
+        if (!this.state.proofImageBase64) {
+          this.showToast(
+            isTask5 ? 'Please upload the registration screenshot.' : 'Please upload your screenshot proof.',
+            'warning'
+          );
+          return;
+        }
+
+        if (isTask5 && !this.state.proofDashboardBase64) {
+          this.showToast('Task 5 requires the dashboard screenshot too.', 'warning');
           return;
         }
 
@@ -1690,13 +1765,25 @@
             proof_image_base64: this.state.proofImageBase64
           };
 
+          if (isTask5) {
+            payload.proof_dashboard_base64 = this.state.proofDashboardBase64;
+          }
+
           const result = await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.SUBMIT_PROOF,
             payload,
             { allowSendDataFallback: true }
           );
 
-          // Update local task state to Pending immediately for responsive UX
+          if (!result || result.ok !== true) {
+            throw new Error(
+              result && result.error
+                ? result.error
+                : 'The bot did not confirm receipt of the proof.'
+            );
+          }
+
+          // Mark Pending only after the Worker confirms the webhook accepted it.
           const taskIndex = this.state.tasks.findIndex(t => String(t.id) === String(taskId));
           if (taskIndex !== -1) {
             this.state.tasks[taskIndex].status = 'Pending';
@@ -1708,6 +1795,7 @@
 
           this.renderTasks();
           this.closeProofModal();
+          this.clearProofImage();
           BOT_BRIDGE.haptic('success');
           this.showToast('Proof submitted to @MakeMoneyHubBot approval queue!');
         } catch (err) {
