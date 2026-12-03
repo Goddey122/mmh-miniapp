@@ -918,7 +918,8 @@
         BOARD: 'ma_board',
         SUBMIT_PROOF: 'ma_submit_proof',
         CLAIM_BONUS: 'ma_claim_bonus',
-        WITHDRAW: 'ma_withdraw'
+        WITHDRAW: 'ma_withdraw',
+        VIEW_TASK1_EXAMPLE: 'ma_view_task1_example'
       }
     };
 
@@ -1572,6 +1573,11 @@
               <p class="text-xs text-gray-300 leading-relaxed bg-gray-950/70 p-3 rounded-2xl border border-gray-800/80">
                 ${this.escapeHTML(task.instructions || 'Follow the registration link and submit valid proof.')}
               </p>
+              ${String(task.id) === '1' ? `
+                <button type="button" onclick="App.viewTask1ProofExample(this)" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+                  View example
+                </button>
+              ` : ''}
 
               ${task.admin_note ? `
                 <div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
@@ -1603,6 +1609,37 @@
             </div>
           `;
         }).join('');
+      },
+
+      async viewTask1ProofExample(button) {
+        if (button && button.disabled) return;
+        if (button) {
+          button.disabled = true;
+          button.textContent = 'Sending example...';
+        }
+
+        try {
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.VIEW_TASK1_EXAMPLE,
+            {},
+            { allowSendDataFallback: false }
+          );
+
+          if (!result || result.ok !== true) {
+            throw new Error((result && result.error) || 'Could not send the proof example.');
+          }
+
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Proof example sent to your Telegram chat.');
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast(err.message || 'Unable to send the proof example. Please try again.', 'error');
+        } finally {
+          if (button) {
+            button.disabled = false;
+            button.textContent = 'View example';
+          }
+        }
       },
 
       getTaskStatusBadge(status) {
