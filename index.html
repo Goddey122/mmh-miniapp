@@ -1285,9 +1285,9 @@
             const homeError = homeData.error ?? homeData.message ?? homeData.details ?? 'no error text returned';
             const errorText = typeof homeError === 'string' ? homeError : JSON.stringify(homeError);
             const diagnostic = homeData.diagnostic && typeof homeData.diagnostic === 'object'
-              ? ' Header found=' + String(homeData.diagnostic.header_found) +
-                ', received length=' + String(homeData.diagnostic.received_header_length) +
-                ', expected length=' + String(homeData.diagnostic.expected_secret_length)
+              ? ' Secret found=' + String(homeData.diagnostic.secret_found) +
+                ', received length=' + String(homeData.diagnostic.received_length) +
+                ', expected length=' + String(homeData.diagnostic.expected_length)
               : '';
             this.showToast('Wallet check: ' + status + '. Backend: ' + String(errorText).slice(0, 120) + '.' + diagnostic + '. Keys: ' + responseKeys, 'warning');
           }
