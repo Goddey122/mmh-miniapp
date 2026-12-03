@@ -1282,7 +1282,9 @@
               label + '=' + (sources.some(source => keys.some(key => source[key] !== undefined && source[key] !== null && source[key] !== '')) ? 'received' : 'MISSING')
             ).join(', ');
             const responseKeys = Object.keys(homeData).slice(0, 12).join(', ') || 'none';
-            this.showToast('Wallet check: ' + status + '. Home keys: ' + responseKeys, 'warning');
+            const homeError = homeData.error ?? homeData.message ?? homeData.details ?? 'no error text returned';
+            const errorText = typeof homeError === 'string' ? homeError : JSON.stringify(homeError);
+            this.showToast('Wallet check: ' + status + '. Backend: ' + String(errorText).slice(0, 180) + '. Keys: ' + responseKeys, 'warning');
           }
         } catch (err) {
           console.error('Sync error:', err);
