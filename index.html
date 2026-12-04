@@ -2144,6 +2144,9 @@
 
       async claimDailyBonus() {
         const btn = document.getElementById('claimBonusBtn');
+
+        if (btn.disabled) return;
+
         btn.disabled = true;
         btn.textContent = 'Claiming Bonus...';
 
@@ -2154,16 +2157,50 @@
             { allowSendDataFallback: true }
           );
 
-          if (result) {
-            this.applyBotPayload(result);
-            this.renderAll();
+          // Unwrap common Worker/TBC response envelopes.
+          let payload = result;
+          for (let depth = 0; depth < 4; depth++) {
+            if (typeof payload === 'string') {
+              try { payload = JSON.parse(payload); } catch (e) { break; }
+            }
+            if (!payload || typeof payload !== 'object') break;
+            const nested = payload.data || payload.result || payload.body || payload.response;
+            if (nested && typeof nested === 'object') payload = nested;
+            else break;
           }
 
+          // A successful HTTP response is NOT proof of a successful credit.
+          if (!payload || payload.claimed !== true) {
+            if (payload && typeof payload === 'object') {
+              this.applyBotPayload(payload);
+              this.renderAll();
+            }
+
+            BOT_BRIDGE.haptic('warning');
+
+            const message = payload?.message ||
+              payload?.error ||
+              (payload?.cooldown_active
+                ? 'Your Daily Bonus has already been claimed. Please wait for the countdown.'
+                : 'The bot did not confirm your Daily Bonus credit.');
+
+            this.showToast(message, 'warning');
+            return;
+          }
+
+          this.applyBotPayload(payload);
+          this.renderAll();
+
           BOT_BRIDGE.haptic('success');
-          this.showToast('Daily bonus request processed by @MakeMoneyHubBot!');
+          this.showToast('₦40 Daily Bonus credited successfully!');
         } catch (err) {
           BOT_BRIDGE.haptic('error');
-          this.showToast('Unable to claim bonus right now', 'error');
+          this.showToast(
+            err && err.message
+              ? 'Daily Bonus failed: ' + err.message
+              : 'Unable to claim bonus right now',
+            'error'
+          );
         } finally {
           this.updateBonusTimerUI();
         }
