@@ -2360,12 +2360,14 @@
         const reference = tx.reference || tx.ref || tx.request_reference || '';
         const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
         const date = tx.date || tx.timestamp || '';
+        const time = tx.time || '';
+        const dateTime = [date, time].filter(Boolean).join(' ');
 
         return `
           <div class="p-3.5 rounded-2xl bg-gray-900/90 border border-gray-800/90 flex items-center justify-between gap-3">
             <div class="min-w-0 flex-1">
               <div class="text-xs font-bold text-white truncate">${this.escapeHTML(title)}</div>
-              <div class="text-[11px] text-gray-400 mt-0.5">${this.escapeHTML(transactionLabel)} • ${this.escapeHTML(wallet)} • ${this.escapeHTML(date)}</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">${this.escapeHTML(transactionLabel)} • ${this.escapeHTML(wallet)} • ${this.escapeHTML(dateTime)}</div>
               ${reference ? `<div class="text-[10px] text-gray-500 mt-1 break-all">Ref: ${this.escapeHTML(reference)}</div>` : ''}
             </div>
             <div class="text-xs font-extrabold font-mono shrink-0 ${amountColor}">
