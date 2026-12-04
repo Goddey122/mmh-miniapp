@@ -1303,14 +1303,14 @@
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD)
           ]);
 
-          // Apply secondary sections first. HOME is authoritative for wallets
-          // and the complete transaction ledger, so apply it last to prevent
-          // empty/stale arrays from ma_tasks, ma_invite, or ma_board
-          // overwriting the real transaction history.
+          // Apply HOME before the leaderboard. HOME is authoritative for
+          // wallets and transaction history, but its normal gateway response
+          // contains an empty leaderboard array. Apply ma_board last so that
+          // the real rankings are not overwritten by HOME.
           if (tasksRes) this.applyBotPayload(tasksRes);
           if (inviteRes) this.applyBotPayload(inviteRes);
-          if (boardRes) this.applyBotPayload(boardRes);
           if (homeRes) this.applyBotPayload(homeRes);
+          if (boardRes) this.applyBotPayload(boardRes);
 
           document.getElementById('connectionBanner').classList.add('hidden');
           this.updateSyncBadge(true);
