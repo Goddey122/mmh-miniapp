@@ -1837,7 +1837,10 @@
           this.showToast('Proof submitted to @MakeMoneyHubBot approval queue!');
         } catch (err) {
           BOT_BRIDGE.haptic('error');
-          this.showToast('Submission error. Please try again.', 'error');
+          const errorMessage = err && err.message
+            ? err.message
+            : String(err || 'Unknown error');
+          this.showToast('Submission failed: ' + errorMessage.slice(0, 220), 'error');
         } finally {
           btn.disabled = false;
           btn.textContent = 'Submit Proof for Approval';
