@@ -650,7 +650,7 @@
             </div>
             <div class="text-left">
               <div class="text-sm font-bold text-white">Contact Support</div>
-              <div id="supportHandleLabel" class="text-xs text-gray-400">Official Help Desk</div>
+              <div id="supportHandleLabel" class="text-xs text-gray-400">@INVESTORGODDEY</div>
             </div>
           </div>
           <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -667,7 +667,7 @@
             </div>
             <div class="text-left">
               <div class="text-sm font-bold text-white">Official Telegram Channel</div>
-              <div id="channelHandleLabel" class="text-xs text-gray-400">Announcements & Payment Proofs</div>
+              <div id="channelHandleLabel" class="text-xs text-gray-400">@MakeMoney_Hub</div>
             </div>
           </div>
           <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -682,7 +682,7 @@
         <div class="space-y-2.5 text-xs text-gray-300">
           <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80">
             <div class="font-bold text-white mb-1">1. Separate Wallets</div>
-            <p class="text-gray-400">Task earnings and Referral commissions are tracked in dedicated balances, each with its own minimum withdrawal threshold configured in <code class="text-emerald-400">mmh_platform_settings</code>.</p>
+            <p class="text-gray-400">Task earnings and referral earnings are kept in separate wallets. Each wallet has its own minimum withdrawal amount.</p>
           </div>
           <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80">
             <div class="font-bold text-white mb-1">2. Proof Verification</div>
@@ -2211,6 +2211,16 @@
         }
 
         container.innerHTML = list.map(tx => this.buildTransactionRowHTML(tx)).join('');
+      },
+
+      openSupportLink() {
+        BOT_BRIDGE.haptic('light');
+        BOT_BRIDGE.openTelegramLink('https://t.me/INVESTORGODDEY');
+      },
+
+      openChannelLink() {
+        BOT_BRIDGE.haptic('light');
+        BOT_BRIDGE.openTelegramLink('https://t.me/MakeMoney_Hub');
       },
 
       buildTransactionRowHTML(tx) {
