@@ -1488,6 +1488,53 @@
         this.renderReferrals();
         this.renderDailyBonus();
         this.renderHistory();
+        this.renderLeaderboard();
+      },
+
+      // Leaderboard — lifetime earnings only; withdrawals never reduce this total.
+      renderLeaderboard() {
+        const container = document.getElementById('leaderboardContainer');
+        if (!container) return;
+
+        const entries = Array.isArray(this.state.leaderboard)
+          ? this.state.leaderboard
+          : [];
+
+        if (!entries.length) {
+          container.innerHTML = `
+            <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-7 text-center space-y-2">
+              <div class="text-3xl">🏆</div>
+              <h3 class="text-sm font-bold text-white">No Rankings Yet</h3>
+              <p class="text-xs text-gray-400">Leaderboard rankings will appear here after lifetime earnings are synced.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = entries.map((entry, index) => {
+          const rank = Number(entry.rank || index + 1);
+          const name = entry.name || entry.display_name || 'Member';
+          const amount = Number(entry.lifetime_earnings ?? entry.total_earned ?? entry.amount ?? 0);
+          const isMe = String(entry.user_id || entry.id || '') === String(this.state.user.id || '');
+          const rankStyle = rank === 1
+            ? 'bg-yellow-400/15 text-yellow-300 border-yellow-400/30'
+            : rank === 2
+              ? 'bg-gray-300/10 text-gray-200 border-gray-300/20'
+              : rank === 3
+                ? 'bg-amber-700/15 text-amber-300 border-amber-700/30'
+                : 'bg-gray-800 text-gray-300 border-gray-700';
+
+          return `
+            <div class="flex items-center gap-3 rounded-2xl border ${isMe ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-gray-800 bg-gray-900/80'} p-3">
+              <div class="w-9 h-9 shrink-0 rounded-xl border ${rankStyle} flex items-center justify-center text-sm font-extrabold">${rank}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold text-white truncate">${this.escapeHTML(name)} ${isMe ? '<span class="text-[10px] text-emerald-400">(You)</span>' : ''}</div>
+                <div class="text-[10px] text-gray-500">Lifetime earnings</div>
+              </div>
+              <div class="text-right shrink-0 font-mono text-sm font-extrabold text-emerald-400">${this.formatMoney(amount)}</div>
+            </div>
+          `;
+        }).join('');
       },
 
       // 1. Render Home Dashboard
