@@ -2316,7 +2316,8 @@
           const toMilliseconds = (value) => {
             if (value === null || value === undefined || value === '') return 0;
 
-            if (typeof value === 'number' || /^\\d+(\\.\\d+)?$/.test(String(value).trim())) {
+            const numericValue = Number(String(value).trim());
+            if (typeof value === 'number' || (String(value).trim() !== '' && Number.isFinite(numericValue))) {
               const numeric = Number(value);
               if (!Number.isFinite(numeric) || numeric <= 0) return 0;
               return numeric < 1000000000000 ? numeric * 1000 : numeric;
