@@ -608,6 +608,9 @@
         <button onclick="App.setHistoryFilter('withdrawal')" data-hist-filter="withdrawal" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
           Withdrawals
         </button>
+        <button onclick="App.setHistoryFilter('admin')" data-hist-filter="admin" class="hist-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-300 shrink-0">
+          Admin
+        </button>
       </div>
 
       <div id="fullHistoryContainer" class="space-y-2.5">
@@ -2281,6 +2284,24 @@
               const source = String(t.source || '').toLowerCase();
               const description = String(t.description || '').toLowerCase();
               const wallet = String(t.wallet || '').toLowerCase();
+              const action = String(t.action || '').toLowerCase().replace(/[- ]/g, '_');
+              const adminText = [type, transaction, source, description, wallet, action].join(' ');
+
+              if (filter === 'admin') {
+                const knownAdminAction = [
+                  'task_add',
+                  'referral_add',
+                  'task_deduct',
+                  'referral_deduct'
+                ].includes(action);
+                const isAdmin = adminText.includes('admin') || knownAdminAction;
+                const isSupportedAdminOperation =
+                  /task/.test(adminText) &&
+                  /(addition|added|add|deduction|deduct|deducted)/.test(adminText) ||
+                  /referral/.test(adminText) &&
+                  /(addition|added|add|deduction|deduct|deducted)/.test(adminText);
+                return isAdmin && isSupportedAdminOperation;
+              }
 
               if (filter === 'withdrawal') {
                 return type === 'withdrawal' ||
