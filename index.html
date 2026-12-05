@@ -2310,7 +2310,47 @@
               return type === filter.toLowerCase();
             });
 
-        if (!list.length) {
+        // Sort every history tab independently: newest transaction first.
+        // Supports ISO/date-time strings and Unix timestamps (seconds or milliseconds).
+        const getLedgerTime = (tx) => {
+          const toMilliseconds = (value) => {
+            if (value === null || value === undefined || value === '') return 0;
+
+            if (typeof value === 'number' || /^\\d+(\\.\\d+)?$/.test(String(value).trim())) {
+              const numeric = Number(value);
+              if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+              return numeric < 1000000000000 ? numeric * 1000 : numeric;
+            }
+
+            const parsed = Date.parse(String(value));
+            return Number.isFinite(parsed) ? parsed : 0;
+          };
+
+          const date = tx.date;
+          const time = tx.time;
+          const dateAndTime = date && time ? String(date) + ' ' + String(time) : date;
+
+          return (
+            toMilliseconds(dateAndTime) ||
+            toMilliseconds(tx.timestamp) ||
+            toMilliseconds(date) ||
+            toMilliseconds(time)
+          );
+        };
+
+        const sortedList = list
+          .map((tx, index) => ({
+            tx,
+            index,
+            sortTime: getLedgerTime(tx)
+          }))
+          .sort((a, b) => {
+            if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
+            return b.index - a.index;
+          })
+          .map(entry => entry.tx);
+
+        if (!sortedList.length) {
           container.innerHTML = `
             <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-8 text-center space-y-2">
               <h3 class="text-sm font-bold text-white">No Ledger Entries Found</h3>
@@ -2322,7 +2362,7 @@
           return;
         }
 
-        container.innerHTML = list.map(tx => this.buildTransactionRowHTML(tx)).join('');
+        container.innerHTML = sortedList.map(tx => this.buildTransactionRowHTML(tx)).join('');
       },
 
       openSupportLink() {
