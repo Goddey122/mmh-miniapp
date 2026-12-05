@@ -2286,15 +2286,16 @@
               const wallet = String(t.wallet || '').toLowerCase();
               const action = String(t.action || '').toLowerCase().replace(/[- ]/g, '_');
               const adminText = [type, transaction, source, description, wallet, action].join(' ');
+              const knownAdminAction = [
+                'task_add',
+                'referral_add',
+                'task_deduct',
+                'referral_deduct'
+              ].includes(action);
+              const isAdminTransaction = adminText.includes('admin') || knownAdminAction;
 
               if (filter === 'admin') {
-                const knownAdminAction = [
-                  'task_add',
-                  'referral_add',
-                  'task_deduct',
-                  'referral_deduct'
-                ].includes(action);
-                const isAdmin = adminText.includes('admin') || knownAdminAction;
+                const isAdmin = isAdminTransaction;
                 const isSupportedAdminOperation =
                   /task/.test(adminText) &&
                   /(addition|added|add|deduction|deduct|deducted)/.test(adminText) ||
@@ -2310,15 +2311,19 @@
               }
 
               if (filter === 'task') {
-                return type === 'task' ||
+                return !isAdminTransaction && (
+                  type === 'task' ||
                   source.includes('task') ||
-                  wallet.includes('task');
+                  wallet.includes('task')
+                );
               }
 
               if (filter === 'referral') {
-                return type === 'referral' ||
+                return !isAdminTransaction && (
+                  type === 'referral' ||
                   source.includes('referral') ||
-                  wallet.includes('referral');
+                  wallet.includes('referral')
+                );
               }
 
               if (filter === 'bonus') {
