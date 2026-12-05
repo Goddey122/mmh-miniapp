@@ -2291,12 +2291,26 @@
               const withdrawalText = [
                 type, transaction, source, description, category, action, reference
               ].join(' ');
-              // A referral-wallet earning is still a referral earning.
+              const referralText = [
+                type, transaction, source, description, wallet, category
+              ].join(' ');
+              const amount = Number(t.amount);
+              // Positive referral credits are earnings, never withdrawals.
+              // The Referral Wallet name alone must not classify a credit as a withdrawal.
+              const isPositiveReferralCredit =
+                Number.isFinite(amount) &&
+                amount > 0 &&
+                referralText.includes('referral') &&
+                type !== 'withdrawal' &&
+                !withdrawalText.includes('withdraw');
               // Only an actual withdrawal (or a withdrawal-related fee/tax) belongs here.
               const isWithdrawalTransaction =
-                type === 'withdrawal' ||
-                type.includes('withdraw') ||
-                withdrawalText.includes('withdraw');
+                !isPositiveReferralCredit &&
+                (
+                  type === 'withdrawal' ||
+                  type.includes('withdraw') ||
+                  withdrawalText.includes('withdraw')
+                );
               const knownAdminAction = [
                 'task_add',
                 'referral_add',
