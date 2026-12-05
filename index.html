@@ -2288,6 +2288,15 @@
               const action = String(t.action || '').toLowerCase().replace(/[- ]/g, '_');
               const reference = String(t.reference || t.ref || t.request_reference || '').toLowerCase();
               const adminText = [type, transaction, source, description, wallet, category, action, reference].join(' ');
+              const withdrawalText = [
+                type, transaction, source, description, category, action, reference
+              ].join(' ');
+              // A referral-wallet earning is still a referral earning.
+              // Only an actual withdrawal (or a withdrawal-related fee/tax) belongs here.
+              const isWithdrawalTransaction =
+                type === 'withdrawal' ||
+                type.includes('withdraw') ||
+                withdrawalText.includes('withdraw');
               const knownAdminAction = [
                 'task_add',
                 'referral_add',
@@ -2335,10 +2344,12 @@
               if (isAdminTransaction) return false;
 
               if (filter === 'withdrawal') {
-                return type === 'withdrawal' ||
-                  transaction.includes('withdrawal') ||
-                  source.includes('withdrawal');
+                return isWithdrawalTransaction;
               }
+
+              // Withdrawals and their fees/taxes must never leak into Tasks,
+              // Referrals, or Daily Bonus, regardless of the wallet involved.
+              if (isWithdrawalTransaction) return false;
 
               if (filter === 'task') {
                 return isTaskTransaction && !isReferralTransaction && !isBonusTransaction;
