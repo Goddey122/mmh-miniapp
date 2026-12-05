@@ -2284,15 +2284,20 @@
               const source = String(t.source || '').toLowerCase();
               const description = String(t.description || '').toLowerCase();
               const wallet = String(t.wallet || '').toLowerCase();
+              const category = String(t.category || '').toLowerCase();
               const action = String(t.action || '').toLowerCase().replace(/[- ]/g, '_');
-              const adminText = [type, transaction, source, description, wallet, action].join(' ');
+              const reference = String(t.reference || t.ref || t.request_reference || '').toLowerCase();
+              const adminText = [type, transaction, source, description, wallet, category, action].join(' ');
               const knownAdminAction = [
                 'task_add',
                 'referral_add',
                 'task_deduct',
                 'referral_deduct'
               ].includes(action);
-              const isAdminTransaction = adminText.includes('admin') || knownAdminAction;
+              const isAdminTransaction =
+                adminText.includes('admin') ||
+                knownAdminAction ||
+                reference.startsWith('admin-');
 
               if (filter === 'admin') {
                 const isAdmin = isAdminTransaction;
