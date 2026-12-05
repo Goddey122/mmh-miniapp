@@ -2287,7 +2287,7 @@
               const category = String(t.category || '').toLowerCase();
               const action = String(t.action || '').toLowerCase().replace(/[- ]/g, '_');
               const reference = String(t.reference || t.ref || t.request_reference || '').toLowerCase();
-              const adminText = [type, transaction, source, description, wallet, category, action].join(' ');
+              const adminText = [type, transaction, source, description, wallet, category, action, reference].join(' ');
               const knownAdminAction = [
                 'task_add',
                 'referral_add',
@@ -2299,15 +2299,40 @@
                 knownAdminAction ||
                 reference.startsWith('admin-');
 
+              // Classify wallet categories exclusively so referral/bonus rows
+              // cannot leak into the Tasks tab because of a broad text match.
+              const isReferralTransaction =
+                type === 'referral' ||
+                transaction.includes('referral') ||
+                source.includes('referral') ||
+                wallet.includes('referral') ||
+                category.includes('referral') ||
+                description.includes('referral') ||
+                reference.startsWith('ref-');
+
+              const isBonusTransaction =
+                type === 'bonus' ||
+                transaction.includes('bonus') ||
+                source.includes('bonus') ||
+                description.includes('bonus') ||
+                category.includes('bonus');
+
+              const isTaskTransaction =
+                type === 'task' ||
+                transaction.includes('task') ||
+                source.includes('task') ||
+                wallet.includes('task') ||
+                category.includes('task') ||
+                description.includes('task');
+
               if (filter === 'admin') {
-                const isAdmin = isAdminTransaction;
                 const isSupportedAdminOperation =
-                  /task/.test(adminText) &&
-                  /(addition|added|add|deduction|deduct|deducted)/.test(adminText) ||
-                  /referral/.test(adminText) &&
+                  (/task/.test(adminText) || /referral/.test(adminText)) &&
                   /(addition|added|add|deduction|deduct|deducted)/.test(adminText);
-                return isAdmin && isSupportedAdminOperation;
+                return isAdminTransaction && isSupportedAdminOperation;
               }
+
+              if (isAdminTransaction) return false;
 
               if (filter === 'withdrawal') {
                 return type === 'withdrawal' ||
@@ -2316,26 +2341,15 @@
               }
 
               if (filter === 'task') {
-                return !isAdminTransaction && (
-                  type === 'task' ||
-                  source.includes('task') ||
-                  wallet.includes('task')
-                );
+                return isTaskTransaction && !isReferralTransaction && !isBonusTransaction;
               }
 
               if (filter === 'referral') {
-                return !isAdminTransaction && (
-                  type === 'referral' ||
-                  source.includes('referral') ||
-                  wallet.includes('referral')
-                );
+                return isReferralTransaction && !isBonusTransaction;
               }
 
               if (filter === 'bonus') {
-                return type === 'bonus' ||
-                  source.includes('bonus') ||
-                  transaction.includes('bonus') ||
-                  description.includes('bonus');
+                return isBonusTransaction;
               }
 
               return type === filter.toLowerCase();
