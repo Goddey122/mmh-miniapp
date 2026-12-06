@@ -440,9 +440,9 @@
       <!-- Withdrawal Request Form -->
       <form id="withdrawForm" onsubmit="App.submitWithdrawal(event)" class="bg-gray-900/90 border border-gray-800 rounded-3xl p-4 space-y-3.5">
         <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1.5">Withdrawal Amount</label>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Withdrawal Amount (₦)</label>
           <div class="relative">
-            <input type="number" step="any" id="withdrawAmountInput" required placeholder="Enter amount" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+            <input type="number" step="any" id="withdrawAmountInput" required placeholder="Enter amount in Naira (₦)" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
             <button type="button" onclick="App.fillMaxWithdraw()" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-xl bg-emerald-500/15 text-emerald-400 text-[11px] font-bold">
               MAX
             </button>
@@ -1453,15 +1453,19 @@
       },
 
       formatMoney(value) {
-        if (value === null || value === undefined || Number.isNaN(Number(value))) {
+        if (value === null || value === undefined || value === '') {
           return '—';
         }
-        const currency = this.state.settings.currency || '';
-        const formatted = Number(value).toLocaleString(undefined, {
+        const numericValue = Number(value);
+        if (!Number.isFinite(numericValue)) {
+          return '—';
+        }
+        const formatted = numericValue.toLocaleString('en-NG', {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
         });
-        return currency ? `${currency}${formatted}` : formatted;
+        // MAKE MONEY HUB displays every monetary value in Nigerian Naira.
+        return `₦${formatted}`;
       },
 
       navigate(screenName) {
@@ -2311,7 +2315,7 @@
           this.renderAll();
 
           BOT_BRIDGE.haptic('success');
-          this.showToast('₦40 Daily Bonus credited successfully!');
+          this.showToast(`${this.formatMoney(this.state.settings.daily_bonus_amount)} Daily Bonus credited successfully!`);
         } catch (err) {
           BOT_BRIDGE.haptic('error');
           this.showToast(
