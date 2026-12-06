@@ -2089,12 +2089,12 @@
         document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_referral_withdraw)}`;
 
         document.getElementById('withdrawScheduleText').textContent =
-          'Task withdrawals: Every Saturday, ₦600 minimum. Referral withdrawals: Mon, Wed & Fri, ₦1,500 minimum. Withdrawals should reach your bank within 12–24 hours after processing.';
+          'Task withdrawals: 14th & 30th, 3–6 PM WAT, ₦1,000 minimum. Referral withdrawals: Mon, Wed & Fri, 8–9 PM WAT, ₦1,500 minimum. Bank transfer only.';
 
         // Mini App withdrawal methods: bank transfer, airtime, and data only.
         // Keep this list fixed so older central settings cannot restore other options.
         const methodSelect = document.getElementById('withdrawMethodInput');
-        const methods = ['Bank Transfer', 'Airtime', 'Data'];
+        const methods = ['Bank Transfer'];
 
         methodSelect.innerHTML = methods.map(m => `<option value="${this.escapeAttr(m)}">${this.escapeHTML(m)}</option>`).join('');
         this.updateWithdrawalFields();
@@ -2193,36 +2193,47 @@
 
       async submitWithdrawal(event) {
         event.preventDefault();
+
+        const btn = document.getElementById('withdrawSubmitBtn');
+        if (btn.disabled) return;
+
         const walletType = this.state.selectedWithdrawWallet;
         const amount = parseFloat(document.getElementById('withdrawAmountInput').value);
         const method = document.getElementById('withdrawMethodInput').value;
-        const network = document.getElementById('withdrawNetworkInput').value;
         const accountDetails = document.getElementById('withdrawAccountInput').value.trim();
-        const isAirtimeOrData = method === 'Airtime' || method === 'Data';
 
-        if (isAirtimeOrData && !network) {
+        if (method !== 'Bank Transfer') {
           BOT_BRIDGE.haptic('warning');
-          this.showToast('Select a service network', 'warning');
+          this.showToast('Only cash withdrawals by bank transfer are currently available.', 'warning');
           return;
         }
 
         if (!accountDetails) {
           BOT_BRIDGE.haptic('warning');
-          this.showToast(isAirtimeOrData ? 'Enter the phone number' : 'Enter your bank account details', 'warning');
+          this.showToast('Enter your bank name, account name and account number.', 'warning');
           return;
         }
 
-        const available = walletType === 'task' ? this.state.user.task_earnings : this.state.user.referral_balance;
-        const minReq = walletType === 'task' ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
+        const available = walletType === 'task'
+          ? this.state.user.task_earnings
+          : this.state.user.referral_balance;
+        const minReq = walletType === 'task'
+          ? this.state.settings.min_task_withdraw
+          : this.state.settings.min_referral_withdraw;
 
-        if (Number.isNaN(amount) || amount <= 0) {
+        if (!Number.isFinite(amount) || amount <= 0) {
           this.showToast('Enter a valid withdrawal amount', 'warning');
           return;
         }
 
-        if (minReq !== null && amount < Number(minReq)) {
+        const requiredMinimum = walletType === 'task' ? 1000 : 1500;
+        const effectiveMinimum = minReq === null || minReq === undefined
+          ? requiredMinimum
+          : Math.max(requiredMinimum, Number(minReq));
+
+        if (amount < effectiveMinimum) {
           BOT_BRIDGE.haptic('warning');
-          this.showToast(`Minimum withdrawal for ${walletType} wallet is ${this.formatMoney(minReq)}`, 'warning');
+          this.showToast(`Minimum withdrawal for ${walletType} wallet is ${this.formatMoney(effectiveMinimum)}`, 'warning');
           return;
         }
 
@@ -2232,7 +2243,6 @@
           return;
         }
 
-        const btn = document.getElementById('withdrawSubmitBtn');
         btn.disabled = true;
         btn.textContent = 'Submitting Request...';
 
@@ -2240,19 +2250,27 @@
           const payload = {
             wallet_type: walletType,
             amount,
-            method,
-            network: isAirtimeOrData ? network : '',
-            account_details: isAirtimeOrData ? `${network} - ${accountDetails}` : accountDetails,
-            phone_number: isAirtimeOrData ? accountDetails : ''
+            method: 'Bank Transfer',
+            network: '',
+            account_details: accountDetails,
+            phone_number: ''
           };
 
           const result = await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.WITHDRAW,
             payload,
-            { allowSendDataFallback: true }
+            { allowSendDataFallback: false }
           );
 
-          if (result) {
+          // The Worker may acknowledge an HTTP request even when the TBC
+          // command did not confirm that a withdrawal was actually created.
+          // Only accept the explicit confirmation returned by ma_withdraw.
+          if (!result || result.accepted !== true) {
+            const reason = result && (result.error || result.message);
+            throw new Error(reason || 'The bot did not confirm that your request was submitted. Please try again.');
+          }
+
+          if (result.user_data) {
             this.applyBotPayload(result);
             this.renderAll();
           }
@@ -2260,10 +2278,13 @@
           document.getElementById('withdrawForm').reset();
           this.updateWithdrawalFields();
           BOT_BRIDGE.haptic('success');
-          this.showToast('Withdrawal request routed to @MakeMoneyHubBot!');
+          this.showToast('Cash withdrawal request sent to the admin team!');
         } catch (err) {
           BOT_BRIDGE.haptic('error');
-          this.showToast('Failed to submit withdrawal request', 'error');
+          const errorMessage = err && err.message
+            ? err.message
+            : 'Unable to submit your cash withdrawal request.';
+          this.showToast(errorMessage.slice(0, 220), 'error');
         } finally {
           btn.disabled = false;
           btn.textContent = 'Submit Withdrawal Request';
