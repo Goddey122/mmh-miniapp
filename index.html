@@ -1610,57 +1610,9 @@
           pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400';
         }
 
-        // Recent Transactions Preview (max 3) — sort by the real transaction timestamp first.
+        // Recent Transactions Preview uses the exact same complete ledger and ordering as History > ALL.
         const recentBox = document.getElementById('homeRecentTransactions');
-        const getRecentTransactionTime = (tx) => {
-          const toMilliseconds = (value) => {
-            if (value === null || value === undefined || value === '') return 0;
-            const raw = String(value).trim();
-            if (!raw) return 0;
-
-            const numeric = Number(raw);
-            if (Number.isFinite(numeric)) {
-              if (numeric <= 0) return 0;
-              return numeric < 1000000000000 ? numeric * 1000 : numeric;
-            }
-
-            const parsed = Date.parse(raw);
-            return Number.isFinite(parsed) ? parsed : 0;
-          };
-
-          // Prefer precise ledger timestamps over display-only date fields.
-          const candidates = [
-            tx.timestamp,
-            tx.created_at,
-            tx.createdAt,
-            tx.date_time,
-            tx.datetime,
-            tx.processed_at,
-            tx.approved_at,
-            tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null,
-            tx.date,
-            tx.time
-          ];
-
-          for (const candidate of candidates) {
-            const parsed = toMilliseconds(candidate);
-            if (parsed) return parsed;
-          }
-          return 0;
-        };
-
-        const recent = this.state.transactions
-          .map((tx, index) => ({
-            tx,
-            index,
-            sortTime: getRecentTransactionTime(tx)
-          }))
-          .sort((a, b) => {
-            if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
-            return b.index - a.index;
-          })
-          .slice(0, 3)
-          .map(entry => entry.tx);
+        const recent = this.getSortedTransactionHistory().slice(0, 3);
 
         if (!recent.length) {
           recentBox.innerHTML = `
@@ -2378,6 +2330,54 @@
         }
       },
 
+      // Shared source/order for the History page and Home Recent Transactions.
+      // The History page's ALL tab and Home preview must always use the same ledger.
+      getSortedTransactionHistory() {
+        const toMilliseconds = (value) => {
+          if (value === null || value === undefined || value === '') return 0;
+          const raw = String(value).trim();
+          if (!raw) return 0;
+
+          const numeric = Number(raw);
+          if (Number.isFinite(numeric)) {
+            if (numeric <= 0) return 0;
+            return numeric < 1000000000000 ? numeric * 1000 : numeric;
+          }
+
+          const parsed = Date.parse(raw);
+          return Number.isFinite(parsed) ? parsed : 0;
+        };
+
+        const getLedgerTime = (tx) => {
+          const candidates = [
+            tx.timestamp,
+            tx.created_at,
+            tx.createdAt,
+            tx.date_time,
+            tx.datetime,
+            tx.processed_at,
+            tx.approved_at,
+            tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null,
+            tx.date,
+            tx.time
+          ];
+
+          for (const candidate of candidates) {
+            const parsed = toMilliseconds(candidate);
+            if (parsed) return parsed;
+          }
+          return 0;
+        };
+
+        return (Array.isArray(this.state.transactions) ? this.state.transactions : [])
+          .map((tx, index) => ({ tx, index, sortTime: getLedgerTime(tx) }))
+          .sort((a, b) => {
+            if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
+            return b.index - a.index;
+          })
+          .map(entry => entry.tx);
+      },
+
       // 6. Render Earnings History Screen
       setHistoryFilter(filter) {
         BOT_BRIDGE.haptic('light');
@@ -2498,46 +2498,8 @@
               return type === filter.toLowerCase();
             });
 
-        // Sort every history tab independently: newest transaction first.
-        // Supports ISO/date-time strings and Unix timestamps (seconds or milliseconds).
-        const getLedgerTime = (tx) => {
-          const toMilliseconds = (value) => {
-            if (value === null || value === undefined || value === '') return 0;
-
-            const numericValue = Number(String(value).trim());
-            if (typeof value === 'number' || (String(value).trim() !== '' && Number.isFinite(numericValue))) {
-              const numeric = Number(value);
-              if (!Number.isFinite(numeric) || numeric <= 0) return 0;
-              return numeric < 1000000000000 ? numeric * 1000 : numeric;
-            }
-
-            const parsed = Date.parse(String(value));
-            return Number.isFinite(parsed) ? parsed : 0;
-          };
-
-          const date = tx.date;
-          const time = tx.time;
-          const dateAndTime = date && time ? String(date) + ' ' + String(time) : date;
-
-          return (
-            toMilliseconds(dateAndTime) ||
-            toMilliseconds(tx.timestamp) ||
-            toMilliseconds(date) ||
-            toMilliseconds(time)
-          );
-        };
-
-        const sortedList = list
-          .map((tx, index) => ({
-            tx,
-            index,
-            sortTime: getLedgerTime(tx)
-          }))
-          .sort((a, b) => {
-            if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
-            return b.index - a.index;
-          })
-          .map(entry => entry.tx);
+        // Keep the History screen and Home preview on one shared newest-first ledger order.
+        const sortedList = this.getSortedTransactionHistory().filter(tx => list.includes(tx));
 
         if (!sortedList.length) {
           container.innerHTML = `
