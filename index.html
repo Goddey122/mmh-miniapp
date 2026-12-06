@@ -2086,12 +2086,12 @@
         document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_balance);
 
         const taskMinimum = Math.max(600, Number(settings.min_task_withdraw || 0));
-        const referralMinimum = Math.max(150, Number(settings.min_referral_withdraw || 0));
+        const referralMinimum = Math.max(1500, Number(settings.min_referral_withdraw || 0));
         document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(taskMinimum)}`;
         document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(referralMinimum)}`;
 
         document.getElementById('withdrawScheduleText').textContent =
-          'Task withdrawals: 14th & 30th, 3–6 PM WAT, ₦600 minimum. Affiliate (referrer) withdrawals: Mon, Wed & Fri, 8–9 PM WAT, ₦150 minimum. Bank transfer only.';
+          'Task withdrawals: Every Saturday, 5–6 PM WAT, ₦600 minimum. Referral withdrawals: Mon, Wed & Fri, ₦1,500 minimum. Withdrawals should reach your bank within 12–24 hours after processing.';
 
         // Mini App withdrawal methods: bank transfer, airtime, and data only.
         // Keep this list fixed so older central settings cannot restore other options.
@@ -2142,7 +2142,7 @@
         const isTask = this.state.selectedWithdrawWallet === 'task';
         const available = isTask ? this.state.user.task_earnings : this.state.user.referral_balance;
         const configuredMinimum = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
-        const minReq = Math.max(isTask ? 600 : 150, Number(configuredMinimum || 0));
+        const minReq = Math.max(isTask ? 600 : 1500, Number(configuredMinimum || 0));
         const hintEl = document.getElementById('withdrawEligibilityHint');
 
         if (available === null || available === undefined) {
@@ -2229,7 +2229,7 @@
           return;
         }
 
-        const requiredMinimum = walletType === 'task' ? 600 : 150;
+        const requiredMinimum = walletType === 'task' ? 600 : 1500;
         const effectiveMinimum = minReq === null || minReq === undefined
           ? requiredMinimum
           : Math.max(requiredMinimum, Number(minReq));
