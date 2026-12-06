@@ -1234,6 +1234,41 @@
           this.state.settings = { ...this.state.settings, ...incomingSettings };
         }
 
+        // Withdrawal minimums are stored in the central settings using their
+        // nested paths: withdrawal.task_minimum and referral.withdrawal_minimum.
+        // Normalize them to the flat fields consumed by the withdrawal UI,
+        // eligibility check, and submission validation.
+        const incomingTaskMinimum =
+          incomingSettings?.min_task_withdraw ??
+          incomingSettings?.withdrawal?.task_minimum ??
+          data.min_task_withdraw ??
+          data.withdrawal?.task_minimum ??
+          null;
+        const incomingReferralMinimum =
+          incomingSettings?.min_referral_withdraw ??
+          incomingSettings?.referral?.withdrawal_minimum ??
+          data.min_referral_withdraw ??
+          data.referral?.withdrawal_minimum ??
+          null;
+
+        if (
+          incomingTaskMinimum !== null &&
+          incomingTaskMinimum !== undefined &&
+          incomingTaskMinimum !== '' &&
+          Number.isFinite(Number(incomingTaskMinimum))
+        ) {
+          this.state.settings.min_task_withdraw = Number(incomingTaskMinimum);
+        }
+
+        if (
+          incomingReferralMinimum !== null &&
+          incomingReferralMinimum !== undefined &&
+          incomingReferralMinimum !== '' &&
+          Number.isFinite(Number(incomingReferralMinimum))
+        ) {
+          this.state.settings.min_referral_withdraw = Number(incomingReferralMinimum);
+        }
+
         // The gateway also returns daily_bonus_amount at the top level.
         // Copy it into settings because the Daily Bonus screen reads
         // settings.daily_bonus_amount.
