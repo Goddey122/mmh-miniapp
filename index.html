@@ -470,9 +470,19 @@
           </select>
         </div>
 
-        <div>
-          <label id="withdrawDetailsLabel" for="withdrawAccountInput" class="block text-xs font-medium text-gray-300 mb-1.5">Account Details</label>
-          <input id="withdrawAccountInput" type="text" required autocomplete="off" placeholder="Enter Bank Name, Account Name & Account Number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        <div class="space-y-3">
+          <div>
+            <label for="withdrawBankNameInput" class="block text-xs font-medium text-gray-300 mb-1.5">Bank Name</label>
+            <input id="withdrawBankNameInput" type="text" required autocomplete="organization" placeholder="Enter bank name" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="withdrawAccountNumberInput" class="block text-xs font-medium text-gray-300 mb-1.5">Account Number</label>
+            <input id="withdrawAccountNumberInput" type="text" required inputmode="numeric" autocomplete="off" placeholder="Enter account number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="withdrawAccountNameInput" class="block text-xs font-medium text-gray-300 mb-1.5">Account Name</label>
+            <input id="withdrawAccountNameInput" type="text" required autocomplete="name" placeholder="Enter account holder's name" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
         </div>
 
         <button type="submit" id="withdrawSubmitBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
@@ -2170,28 +2180,15 @@
       },
 
       updateWithdrawalFields() {
-        const methodSelect = document.getElementById('withdrawMethodInput');
         const networkGroup = document.getElementById('withdrawNetworkGroup');
         const networkSelect = document.getElementById('withdrawNetworkInput');
-        const detailsLabel = document.getElementById('withdrawDetailsLabel');
-        const detailsInput = document.getElementById('withdrawAccountInput');
 
-        if (!methodSelect || !networkGroup || !networkSelect || !detailsLabel || !detailsInput) return;
-
-        const selectedMethod = methodSelect.value;
-        const isAirtimeOrData = selectedMethod === 'Airtime' || selectedMethod === 'Data';
-
-        networkGroup.classList.toggle('hidden', !isAirtimeOrData);
-        networkSelect.required = isAirtimeOrData;
-        if (!isAirtimeOrData) networkSelect.value = '';
-
-        detailsLabel.textContent = isAirtimeOrData ? 'Phone Number' : 'Account Details';
-        detailsInput.type = isAirtimeOrData ? 'tel' : 'text';
-        detailsInput.inputMode = isAirtimeOrData ? 'tel' : 'text';
-        detailsInput.autocomplete = isAirtimeOrData ? 'tel' : 'off';
-        detailsInput.placeholder = isAirtimeOrData
-          ? 'Enter Phone Number'
-          : 'Enter Bank Name, Account Name & Account Number';
+        // Bank Transfer is the only enabled withdrawal method.
+        if (networkGroup) networkGroup.classList.add('hidden');
+        if (networkSelect) {
+          networkSelect.required = false;
+          networkSelect.value = '';
+        }
       },
 
       async submitWithdrawal(event) {
@@ -2203,7 +2200,9 @@
         const walletType = this.state.selectedWithdrawWallet;
         const amount = parseFloat(document.getElementById('withdrawAmountInput').value);
         const method = document.getElementById('withdrawMethodInput').value;
-        const accountDetails = document.getElementById('withdrawAccountInput').value.trim();
+        const bankName = document.getElementById('withdrawBankNameInput').value.trim();
+        const accountNumber = document.getElementById('withdrawAccountNumberInput').value.trim();
+        const accountName = document.getElementById('withdrawAccountNameInput').value.trim();
 
         if (method !== 'Bank Transfer') {
           BOT_BRIDGE.haptic('warning');
@@ -2211,11 +2210,16 @@
           return;
         }
 
-        if (!accountDetails) {
+        if (!bankName || !accountNumber || !accountName) {
           BOT_BRIDGE.haptic('warning');
-          this.showToast('Enter your bank name, account name and account number.', 'warning');
+          this.showToast('Enter your bank name, account number and account name.', 'warning');
           return;
         }
+
+        // Keep the existing ma_withdraw backend contract unchanged.
+        const accountDetails = 'Bank Name: ' + bankName +
+          '\\nAccount Number: ' + accountNumber +
+          '\\nAccount Name: ' + accountName;
 
         const available = walletType === 'task'
           ? this.state.user.task_earnings
@@ -2256,6 +2260,9 @@
             method: 'Bank Transfer',
             network: '',
             account_details: accountDetails,
+            bank_name: bankName,
+            account_number: accountNumber,
+            account_name: accountName,
             phone_number: ''
           };
 
