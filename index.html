@@ -1219,7 +1219,7 @@
       /**
        * Merges genuine backend data from `@MakeMoneyHubBot` into app state
        */
-      applyBotPayload(data) {
+      applyBotPayload(data, sourceCommand = null) {
         if (!data) return;
 
         // Accept direct TBC responses and common Worker/API response envelopes.
@@ -1297,8 +1297,11 @@
         }
 
         // 2. User wallet & balances
+        // Only ma_home is authoritative for withdrawable wallet balances.
+        // ma_invite uses referral_earnings for cumulative referral history,
+        // so its response must never overwrite the wallet values from ma_home.
         const incomingUser = data.user || data.home || data.payload?.user || data.payload?.home || data;
-        if (incomingUser && typeof incomingUser === 'object') {
+        if (sourceCommand === API_CONFIG.COMMANDS.HOME && incomingUser && typeof incomingUser === 'object') {
           // Accept both Mini App field names and the wallet names used by the bot.
           // Task and referral balances are read separately; never derive them from total balance.
           const referralData = data.referrals || data.invite || incomingUser.referrals || incomingUser.invite;
@@ -1400,7 +1403,7 @@
           let homeError = null;
           try {
             homeRes = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME);
-            if (homeRes) this.applyBotPayload(homeRes);
+            if (homeRes) this.applyBotPayload(homeRes, API_CONFIG.COMMANDS.HOME);
           } catch (error) {
             homeError = error;
           }
@@ -1416,9 +1419,9 @@
           const inviteRes = secondaryResults[1].status === 'fulfilled' ? secondaryResults[1].value : null;
           const boardRes = secondaryResults[2].status === 'fulfilled' ? secondaryResults[2].value : null;
 
-          if (tasksRes) this.applyBotPayload(tasksRes);
-          if (inviteRes) this.applyBotPayload(inviteRes);
-          if (boardRes) this.applyBotPayload(boardRes);
+          if (tasksRes) this.applyBotPayload(tasksRes, API_CONFIG.COMMANDS.TASKS);
+          if (inviteRes) this.applyBotPayload(inviteRes, API_CONFIG.COMMANDS.INVITE);
+          if (boardRes) this.applyBotPayload(boardRes, API_CONFIG.COMMANDS.BOARD);
 
           const homeResult = homeRes
             ? { status: 'fulfilled', value: homeRes }
@@ -1514,7 +1517,7 @@
           this.showToast(`Syncing ${command}...`);
           const data = await BOT_BRIDGE.callBot(command);
           if (data) {
-            this.applyBotPayload(data);
+            this.applyBotPayload(data, command);
             this.renderAll();
             BOT_BRIDGE.haptic('success');
             this.showToast(`${command} updated`);
