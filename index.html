@@ -2085,8 +2085,10 @@
         document.getElementById('withdrawTaskBalDisplay').textContent = this.formatMoney(user.task_earnings);
         document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_balance);
 
-        document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_task_withdraw)}`;
-        document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_referral_withdraw)}`;
+        const taskMinimum = Math.max(1000, Number(settings.min_task_withdraw || 0));
+        const referralMinimum = Math.max(1500, Number(settings.min_referral_withdraw || 0));
+        document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(taskMinimum)}`;
+        document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(referralMinimum)}`;
 
         document.getElementById('withdrawScheduleText').textContent =
           'Task withdrawals: 14th & 30th, 3–6 PM WAT, ₦1,000 minimum. Referral withdrawals: Mon, Wed & Fri, 8–9 PM WAT, ₦1,500 minimum. Bank transfer only.';
@@ -2139,16 +2141,17 @@
       updateWithdrawEligibilityHint() {
         const isTask = this.state.selectedWithdrawWallet === 'task';
         const available = isTask ? this.state.user.task_earnings : this.state.user.referral_balance;
-        const minReq = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
+        const configuredMinimum = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
+        const minReq = Math.max(isTask ? 1000 : 1500, Number(configuredMinimum || 0));
         const hintEl = document.getElementById('withdrawEligibilityHint');
 
-        if (available === null || minReq === null) {
-          hintEl.textContent = 'Syncing balance & minimum threshold from bot settings...';
+        if (available === null || available === undefined) {
+          hintEl.textContent = 'Syncing wallet balance...';
           hintEl.className = 'text-[11px] text-gray-400 mt-1.5';
           return;
         }
 
-        if (Number(available) >= Number(minReq)) {
+        if (Number(available) >= minReq) {
           hintEl.textContent = `Eligible! Available: ${this.formatMoney(available)} (Min: ${this.formatMoney(minReq)})`;
           hintEl.className = 'text-[11px] text-emerald-400 mt-1.5';
         } else {
@@ -2160,7 +2163,7 @@
       fillMaxWithdraw() {
         BOT_BRIDGE.haptic('light');
         const isTask = this.state.selectedWithdrawWallet === 'task';
-        const available = isTask ? this.state.user.task_earnings : this.state.user.referral_earnings;
+        const available = isTask ? this.state.user.task_earnings : this.state.user.referral_balance;
         if (available !== null && available !== undefined) {
           document.getElementById('withdrawAmountInput').value = available;
         }
