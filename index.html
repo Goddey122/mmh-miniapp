@@ -1322,25 +1322,46 @@
         }
 
         try {
-          const [homeRes, tasksRes, inviteRes, boardRes] = await Promise.all([
+          // Do not let one slow/failing command cancel all other successful
+          // responses. HOME is authoritative for wallets and transactions.
+          const syncResults = await Promise.allSettled([
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME),
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.TASKS),
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.INVITE),
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD)
           ]);
 
-          // Apply HOME before the leaderboard. HOME is authoritative for
-          // wallets and transaction history, but its normal gateway response
-          // contains an empty leaderboard array. Apply ma_board last so that
-          // the real rankings are not overwritten by HOME.
+          const homeResult = syncResults[0];
+          const tasksResult = syncResults[1];
+          const inviteResult = syncResults[2];
+          const boardResult = syncResults[3];
+
+          const homeRes = homeResult.status === 'fulfilled' ? homeResult.value : null;
+          const tasksRes = tasksResult.status === 'fulfilled' ? tasksResult.value : null;
+          const inviteRes = inviteResult.status === 'fulfilled' ? inviteResult.value : null;
+          const boardRes = boardResult.status === 'fulfilled' ? boardResult.value : null;
+
+          // Apply every successful response even if another command fails.
           if (tasksRes) this.applyBotPayload(tasksRes);
           if (homeRes) this.applyBotPayload(homeRes);
           if (inviteRes) this.applyBotPayload(inviteRes);
           if (boardRes) this.applyBotPayload(boardRes);
 
-          document.getElementById('connectionBanner').classList.add('hidden');
-          this.updateSyncBadge(true);
+          const homeSynced = !!homeRes && homeRes.ok !== false;
+          document.getElementById('connectionBanner').classList.toggle('hidden', homeSynced);
+          this.updateSyncBadge(homeSynced);
           this.renderAll();
+
+          const failedCommands = syncResults
+            .map((result, index) => result.status === 'rejected'
+              ? API_CONFIG.COMMANDS[['HOME', 'TASKS', 'INVITE', 'BOARD'][index]] +
+                ': ' + String(result.reason?.message || 'request failed')
+              : null)
+            .filter(Boolean);
+
+          if (manual && failedCommands.length) {
+            this.showToast('Some data could not sync: ' + failedCommands.join(' | ').slice(0, 180), 'warning');
+          }
 
           if (manual) {
             BOT_BRIDGE.haptic('success');
