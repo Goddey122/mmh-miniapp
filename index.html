@@ -2330,47 +2330,50 @@
         }
       },
 
-      // Shared source/order for the History page and Home Recent Transactions.
-      // The History page's ALL tab and Home preview must always use the same ledger.
-      getSortedTransactionHistory() {
-        const toMilliseconds = (value) => {
-          if (value === null || value === undefined || value === '') return 0;
-          const raw = String(value).trim();
-          if (!raw) return 0;
+      // Parse all supported ledger timestamp formats as an absolute instant.
+      // Naive YYYY-MM-DD HH:mm:ss values from the bot are Africa/Lagos (UTC+1).
+      transactionTimestampMs(value, fallbackDate, fallbackTime) {
+        const candidates = [value, fallbackDate && fallbackTime ? String(fallbackDate) + ' ' + String(fallbackTime) : null, fallbackDate, fallbackTime];
+        for (const candidate of candidates) {
+          if (candidate === null || candidate === undefined || candidate === '') continue;
+          const raw = String(candidate).trim();
+          if (!raw) continue;
 
-          const numeric = Number(raw);
-          if (Number.isFinite(numeric)) {
-            if (numeric <= 0) return 0;
-            return numeric < 1000000000000 ? numeric * 1000 : numeric;
+          if (/^\\d+(?:\\.\\d+)?$/.test(raw)) {
+            const numeric = Number(raw);
+            if (numeric > 0) return numeric < 1000000000000 ? numeric * 1000 : numeric;
+            continue;
+          }
+
+          // Parse bot-generated Lagos wall-clock values explicitly. This avoids
+          // the browser interpreting them in the phone's local timezone.
+          const lagosMatch = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(?:\\s*(?:\\(Africa\\/Lagos\\)|WAT))?$/i);
+          if (lagosMatch) {
+            const [, year, month, day, hour, minute, second = '0'] = lagosMatch;
+            const utc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
+            return utc - 60 * 60 * 1000;
           }
 
           const parsed = Date.parse(raw);
-          return Number.isFinite(parsed) ? parsed : 0;
-        };
+          if (Number.isFinite(parsed)) return parsed;
+        }
+        return 0;
+      },
 
-        const getLedgerTime = (tx) => {
-          const candidates = [
-            tx.timestamp,
-            tx.created_at,
-            tx.createdAt,
-            tx.date_time,
-            tx.datetime,
-            tx.processed_at,
-            tx.approved_at,
-            tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null,
-            tx.date,
-            tx.time
-          ];
-
-          for (const candidate of candidates) {
-            const parsed = toMilliseconds(candidate);
-            if (parsed) return parsed;
-          }
-          return 0;
-        };
-
+      // Shared source/order for the History page and Home Recent Transactions.
+      // Both screens use this exact normalized newest-first ordering.
+      getSortedTransactionHistory() {
         return (Array.isArray(this.state.transactions) ? this.state.transactions : [])
-          .map((tx, index) => ({ tx, index, sortTime: getLedgerTime(tx) }))
+          .map((tx, index) => ({
+            tx,
+            index,
+            sortTime: this.transactionTimestampMs(
+              tx.timestamp || tx.created_at || tx.createdAt || tx.date_time ||
+              tx.datetime || tx.processed_at || tx.approved_at,
+              tx.date,
+              tx.time
+            )
+          }))
           .sort((a, b) => {
             if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
             return b.index - a.index;
@@ -2550,14 +2553,12 @@
             source.includes('task') ? 'Task Wallet' : 'Wallet');
         const reference = tx.reference || tx.ref || tx.request_reference || '';
         const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
-        const rawTimestamp = tx.timestamp || tx.created_at || tx.createdAt ||
-          tx.date_time || tx.datetime ||
-          (tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null) ||
-          tx.date || tx.time || '';
-        const numericTimestamp = Number(String(rawTimestamp).trim());
-        const timestampMs = Number.isFinite(numericTimestamp) && String(rawTimestamp).trim() !== ''
-          ? (numericTimestamp < 1000000000000 ? numericTimestamp * 1000 : numericTimestamp)
-          : Date.parse(String(rawTimestamp));
+        const timestampMs = this.transactionTimestampMs(
+          tx.timestamp || tx.created_at || tx.createdAt || tx.date_time ||
+          tx.datetime || tx.processed_at || tx.approved_at,
+          tx.date,
+          tx.time
+        );
         let dateTime = '';
         if (Number.isFinite(timestampMs) && timestampMs > 0) {
           const parts = new Intl.DateTimeFormat('en-GB', {
