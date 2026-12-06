@@ -1234,6 +1234,22 @@
           this.state.settings = { ...this.state.settings, ...incomingSettings };
         }
 
+        // The gateway also returns daily_bonus_amount at the top level.
+        // Copy it into settings because the Daily Bonus screen reads
+        // settings.daily_bonus_amount.
+        const incomingDailyBonusAmount =
+          data.daily_bonus_amount ??
+          incomingSettings?.daily_bonus?.reward ??
+          null;
+
+        if (
+          incomingDailyBonusAmount !== null &&
+          incomingDailyBonusAmount !== undefined &&
+          Number.isFinite(Number(incomingDailyBonusAmount))
+        ) {
+          this.state.settings.daily_bonus_amount = Number(incomingDailyBonusAmount);
+        }
+
         // 2. User wallet & balances
         const incomingUser = data.user || data.home || data.payload?.user || data.payload?.home || data;
         if (incomingUser && typeof incomingUser === 'object') {
