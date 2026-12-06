@@ -1391,30 +1391,39 @@
         }
 
         try {
-          // Do not let one slow/failing command cancel all other successful
-          // responses. HOME is authoritative for wallets and transactions.
-          const syncResults = await Promise.allSettled([
-            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME),
+          // Fetch HOME first and on its own. It is the authoritative source
+          // for wallet balances and transactions. Startup previously sent all
+          // four commands concurrently, unlike the working in-app Bot Sync
+          // button, which requests HOME alone. Serialize HOME to avoid races
+          // in the shared bot/Worker request path.
+          let homeRes = null;
+          let homeError = null;
+          try {
+            homeRes = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME);
+            if (homeRes) this.applyBotPayload(homeRes);
+          } catch (error) {
+            homeError = error;
+          }
+
+          // Load other dashboard data only after the wallet response is applied.
+          const secondaryResults = await Promise.allSettled([
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.TASKS),
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.INVITE),
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD)
           ]);
 
-          const homeResult = syncResults[0];
-          const tasksResult = syncResults[1];
-          const inviteResult = syncResults[2];
-          const boardResult = syncResults[3];
+          const tasksRes = secondaryResults[0].status === 'fulfilled' ? secondaryResults[0].value : null;
+          const inviteRes = secondaryResults[1].status === 'fulfilled' ? secondaryResults[1].value : null;
+          const boardRes = secondaryResults[2].status === 'fulfilled' ? secondaryResults[2].value : null;
 
-          const homeRes = homeResult.status === 'fulfilled' ? homeResult.value : null;
-          const tasksRes = tasksResult.status === 'fulfilled' ? tasksResult.value : null;
-          const inviteRes = inviteResult.status === 'fulfilled' ? inviteResult.value : null;
-          const boardRes = boardResult.status === 'fulfilled' ? boardResult.value : null;
-
-          // Apply every successful response even if another command fails.
           if (tasksRes) this.applyBotPayload(tasksRes);
-          if (homeRes) this.applyBotPayload(homeRes);
           if (inviteRes) this.applyBotPayload(inviteRes);
           if (boardRes) this.applyBotPayload(boardRes);
+
+          const homeResult = homeRes
+            ? { status: 'fulfilled', value: homeRes }
+            : { status: 'rejected', reason: homeError || new Error('HOME request failed') };
+          const syncResults = [homeResult, ...secondaryResults];
 
           const homeSynced = !!homeRes && homeRes.ok !== false;
           document.getElementById('connectionBanner').classList.toggle('hidden', homeSynced);
