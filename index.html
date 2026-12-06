@@ -1115,7 +1115,7 @@
           min_referral_withdraw: null,
           withdrawal_schedule: '',
           withdrawal_methods: [],
-          daily_bonus_amount: null,
+          daily_bonus_amount: 40,
           referral_rule: '',
           support_link: 'https://t.me/MakeMoneyHubBot',
           channel_link: 'https://t.me/MakeMoneyHubBot',
@@ -1630,11 +1630,10 @@
         const pill = document.getElementById('homeBonusStatusPill');
         const sub = document.getElementById('homeBonusRewardSub');
 
-        if (settings.daily_bonus_amount !== null) {
-          sub.textContent = `Reward: ${this.formatMoney(settings.daily_bonus_amount)}`;
-        } else {
-          sub.textContent = 'Check daily reward';
-        }
+        const dailyBonusAmount = Number(settings.daily_bonus_amount) > 0
+          ? Number(settings.daily_bonus_amount)
+          : 40;
+        sub.textContent = `Reward: ${this.formatMoney(dailyBonusAmount)}`;
 
         if (bonusStatus.eligible === true) {
           pill.textContent = 'Ready to Claim';
@@ -2261,7 +2260,10 @@
 
       renderDailyBonus() {
         const { settings } = this.state;
-        document.getElementById('bonusRewardAmountDisplay').textContent = this.formatMoney(settings.daily_bonus_amount);
+        const dailyBonusAmount = Number(settings.daily_bonus_amount) > 0
+          ? Number(settings.daily_bonus_amount)
+          : 40;
+        document.getElementById('bonusRewardAmountDisplay').textContent = this.formatMoney(dailyBonusAmount);
 
         clearInterval(this.state.countdownInterval);
         this.updateBonusTimerUI();
