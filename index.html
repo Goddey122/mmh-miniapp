@@ -736,7 +736,7 @@
           </div>
           <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80">
             <div class="font-bold text-white mb-1">7. Withdrawals</div>
-            <p class="text-gray-400">Task earnings withdrawals are processed every Saturday, from 5:00 PM to 6:00 PM WAT. The minimum Task Wallet withdrawal is ₦600. Referral earnings withdrawals are processed every Monday, Wednesday, and Friday, from 8:00 PM to 9:00 PM WAT. The minimum Referral Wallet withdrawal is ₦1,500. Please make sure you meet the minimum amount before submitting a withdrawal request.</p>
+            <p class="text-gray-400">Task withdrawals are processed on the 14th and 30th of each month, from 3:00 PM to 6:00 PM WAT. The minimum Task Wallet withdrawal is ₦600. Affiliate (referrer) withdrawals are processed every Monday, Wednesday, and Friday, from 8:00 PM to 9:00 PM WAT. The minimum Affiliate Wallet withdrawal is ₦150. Please make sure you meet the minimum amount before submitting a withdrawal request.</p>
           </div>
           <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80">
             <div class="font-bold text-white mb-1">8. Track Your Earnings</div>
@@ -2086,12 +2086,12 @@
         document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_balance);
 
         const taskMinimum = Math.max(600, Number(settings.min_task_withdraw || 0));
-        const referralMinimum = Math.max(1500, Number(settings.min_referral_withdraw || 0));
+        const referralMinimum = Math.max(150, Number(settings.min_referral_withdraw || 0));
         document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(taskMinimum)}`;
         document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(referralMinimum)}`;
 
         document.getElementById('withdrawScheduleText').textContent =
-          'Task withdrawals: 14th & 30th, 3–6 PM WAT, ₦1,000 minimum. Referral withdrawals: Mon, Wed & Fri, 8–9 PM WAT, ₦1,500 minimum. Bank transfer only.';
+          'Task withdrawals: 14th & 30th, 3–6 PM WAT, ₦600 minimum. Affiliate (referrer) withdrawals: Mon, Wed & Fri, 8–9 PM WAT, ₦150 minimum. Bank transfer only.';
 
         // Mini App withdrawal methods: bank transfer, airtime, and data only.
         // Keep this list fixed so older central settings cannot restore other options.
@@ -2142,7 +2142,7 @@
         const isTask = this.state.selectedWithdrawWallet === 'task';
         const available = isTask ? this.state.user.task_earnings : this.state.user.referral_balance;
         const configuredMinimum = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
-        const minReq = Math.max(isTask ? 600 : 1500, Number(configuredMinimum || 0));
+        const minReq = Math.max(isTask ? 600 : 150, Number(configuredMinimum || 0));
         const hintEl = document.getElementById('withdrawEligibilityHint');
 
         if (available === null || available === undefined) {
@@ -2229,7 +2229,7 @@
           return;
         }
 
-        const requiredMinimum = walletType === 'task' ? 600 : 1500;
+        const requiredMinimum = walletType === 'task' ? 600 : 150;
         const effectiveMinimum = minReq === null || minReq === undefined
           ? requiredMinimum
           : Math.max(requiredMinimum, Number(minReq));
