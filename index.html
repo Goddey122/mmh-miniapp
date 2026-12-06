@@ -216,7 +216,7 @@
           <div class="bg-black/30 rounded-2xl p-3 border border-white/5">
             <div class="flex items-center gap-1.5 text-[11px] text-gray-400 mb-1">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              Referral Earnings
+              Referral Balance
             </div>
             <div id="homeReferralEarnings" class="text-base font-bold font-mono text-amber-400">—</div>
           </div>
@@ -517,6 +517,17 @@
       <div class="gold-gradient rounded-3xl p-5">
         <div class="text-xs font-medium text-amber-300/90 uppercase tracking-wider">Total Referral Earnings</div>
         <div id="refScreenEarnings" class="text-3xl font-extrabold font-mono text-white mt-1">—</div>
+
+        <div class="grid grid-cols-2 gap-2 mt-4">
+          <div class="bg-black/30 rounded-2xl p-3">
+            <div class="text-[10px] text-gray-400">Available Referral Balance</div>
+            <div id="refScreenAvailableBalance" class="text-base font-bold font-mono text-emerald-400 mt-1">—</div>
+          </div>
+          <div class="bg-black/30 rounded-2xl p-3">
+            <div class="text-[10px] text-gray-400">Total Referral Withdrawn</div>
+            <div id="refScreenTotalWithdrawn" class="text-base font-bold font-mono text-amber-300 mt-1">—</div>
+          </div>
+        </div>
 
         <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/10">
           <div class="bg-black/30 rounded-2xl p-2.5 text-center">
@@ -1152,6 +1163,7 @@
           task_earnings: null,
           referral_earnings: null,
           referral_balance: null,
+          referral_total_withdrawn: null,
           lifetime_earnings: null,
           last_bonus_claim: null, // Unix timestamp in seconds or milliseconds
           bonus_eligible: null
@@ -1167,6 +1179,8 @@
           pending_referrals: 0,
           successful_referrals: 0,
           referral_earnings: 0,
+          referral_balance: 0,
+          total_referral_withdrawn: 0,
           invited_users: []
         },
 
@@ -1331,10 +1345,10 @@
           const walletAliases = {
             total_balance: ['total_balance', 'balance'],
             task_earnings: ['task_earnings', 'task_balance'],
-            // The home card displays referral_earnings. Some bot responses
-            // expose that same withdrawable wallet as referral_balance.
-            referral_earnings: ['referral_earnings', 'referral_balance'],
-            referral_balance: ['referral_balance', 'referral_earnings'],
+            // Keep cumulative referral earnings separate from the available wallet.
+            referral_earnings: ['referral_earnings'],
+            referral_balance: ['referral_balance'],
+            referral_total_withdrawn: ['referral_total_withdrawn', 'total_referral_withdrawn'],
             lifetime_earnings: ['lifetime_earnings', 'total_earned', 'earned']
           };
 
@@ -1694,7 +1708,7 @@
         const { user, tasks, settings } = this.state;
         document.getElementById('homeTotalBalance').textContent = this.formatMoney(user.total_balance);
         document.getElementById('homeTaskEarnings').textContent = this.formatMoney(user.task_earnings);
-        document.getElementById('homeReferralEarnings').textContent = this.formatMoney(user.referral_earnings);
+        document.getElementById('homeReferralEarnings').textContent = this.formatMoney(user.referral_balance);
         document.getElementById('homeLifetimeBadge').textContent = `Lifetime: ${this.formatMoney(user.lifetime_earnings)}`;
 
         const activeTasksCount = tasks.filter(t => (t.status || 'Active').toLowerCase() === 'active').length;
@@ -2305,6 +2319,8 @@
       renderReferrals() {
         const { referrals, user, settings } = this.state;
         document.getElementById('refScreenEarnings').textContent = this.formatMoney(referrals.referral_earnings);
+        document.getElementById('refScreenAvailableBalance').textContent = this.formatMoney(referrals.referral_balance ?? user.referral_balance);
+        document.getElementById('refScreenTotalWithdrawn').textContent = this.formatMoney(referrals.total_referral_withdrawn ?? referrals.referral_total_withdrawn ?? user.referral_total_withdrawn);
         document.getElementById('refTotalInvited').textContent = referrals.total_invited ?? 0;
         document.getElementById('refPendingCount').textContent = referrals.pending_referrals ?? 0;
         document.getElementById('refSuccessfulCount').textContent = referrals.successful_referrals ?? 0;
