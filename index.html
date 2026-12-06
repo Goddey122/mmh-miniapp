@@ -1065,6 +1065,9 @@
           username: user ? user.username : null,
           initData: this.getInitData(),
           timestamp: Date.now(),
+          // The TBC ma_withdraw handler reads withdrawal fields at the top level.
+          // Keep payload nested for the other Mini App commands.
+          ...(command === API_CONFIG.COMMANDS.WITHDRAW ? payload : {}),
           payload
         };
 
