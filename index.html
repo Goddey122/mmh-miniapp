@@ -1244,7 +1244,7 @@
             total_balance: ['total_balance', 'balance'],
             task_earnings: ['task_earnings', 'task_balance'],
             referral_earnings: ['referral_earnings'],
-            referral_balance: ['referral_balance'],
+            referral_balance: ['referral_balance', 'referral_earnings'],
             lifetime_earnings: ['lifetime_earnings', 'total_earned', 'earned']
           };
 
@@ -1326,8 +1326,8 @@
           // contains an empty leaderboard array. Apply ma_board last so that
           // the real rankings are not overwritten by HOME.
           if (tasksRes) this.applyBotPayload(tasksRes);
-          if (inviteRes) this.applyBotPayload(inviteRes);
           if (homeRes) this.applyBotPayload(homeRes);
+          if (inviteRes) this.applyBotPayload(inviteRes);
           if (boardRes) this.applyBotPayload(boardRes);
 
           document.getElementById('connectionBanner').classList.add('hidden');
