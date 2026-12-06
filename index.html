@@ -513,6 +513,17 @@
         </div>
       </div>
 
+      <!-- Invited People -->
+      <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Invited People</h3>
+          <span id="referralsListCount" class="text-[10px] text-gray-500">0 people</span>
+        </div>
+        <div id="referralsList" class="space-y-2">
+          <div class="text-xs text-gray-500 text-center py-4">Your invited users will appear here.</div>
+        </div>
+      </div>
+
       <!-- Referral Link Box -->
       <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
         <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Your Unique Referral Link</label>
@@ -1114,6 +1125,7 @@
           total_balance: null,
           task_earnings: null,
           referral_earnings: null,
+          referral_balance: null,
           lifetime_earnings: null,
           last_bonus_claim: null, // Unix timestamp in seconds or milliseconds
           bonus_eligible: null
@@ -1127,7 +1139,9 @@
           referral_link: '',
           total_invited: 0,
           pending_referrals: 0,
-          successful_referrals: 0
+          successful_referrals: 0,
+          referral_earnings: 0,
+          invited_users: []
         },
 
         // Ledger & Withdrawals — populated from `ma_home` / history payload
@@ -1229,7 +1243,8 @@
           const walletAliases = {
             total_balance: ['total_balance', 'balance'],
             task_earnings: ['task_earnings', 'task_balance'],
-            referral_earnings: ['referral_earnings', 'referral_balance'],
+            referral_earnings: ['referral_earnings'],
+            referral_balance: ['referral_balance'],
             lifetime_earnings: ['lifetime_earnings', 'total_earned', 'earned']
           };
 
@@ -1948,7 +1963,7 @@
         const { user, settings, withdrawals } = this.state;
 
         document.getElementById('withdrawTaskBalDisplay').textContent = this.formatMoney(user.task_earnings);
-        document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_earnings);
+        document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_balance);
 
         document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_task_withdraw)}`;
         document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_referral_withdraw)}`;
@@ -2003,7 +2018,7 @@
 
       updateWithdrawEligibilityHint() {
         const isTask = this.state.selectedWithdrawWallet === 'task';
-        const available = isTask ? this.state.user.task_earnings : this.state.user.referral_earnings;
+        const available = isTask ? this.state.user.task_earnings : this.state.user.referral_balance;
         const minReq = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
         const hintEl = document.getElementById('withdrawEligibilityHint');
 
@@ -2038,7 +2053,7 @@
         const method = document.getElementById('withdrawMethodInput').value;
         const accountDetails = document.getElementById('withdrawAccountInput').value.trim();
 
-        const available = walletType === 'task' ? this.state.user.task_earnings : this.state.user.referral_earnings;
+        const available = walletType === 'task' ? this.state.user.task_earnings : this.state.user.referral_balance;
         const minReq = walletType === 'task' ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
 
         if (Number.isNaN(amount) || amount <= 0) {
@@ -2096,10 +2111,33 @@
       // 4. Render Referrals Screen
       renderReferrals() {
         const { referrals, user, settings } = this.state;
-        document.getElementById('refScreenEarnings').textContent = this.formatMoney(user.referral_earnings);
+        document.getElementById('refScreenEarnings').textContent = this.formatMoney(referrals.referral_earnings);
         document.getElementById('refTotalInvited').textContent = referrals.total_invited ?? 0;
         document.getElementById('refPendingCount').textContent = referrals.pending_referrals ?? 0;
         document.getElementById('refSuccessfulCount').textContent = referrals.successful_referrals ?? 0;
+
+        const invitedUsers = Array.isArray(referrals.invited_users) ? referrals.invited_users : [];
+        const listCount = document.getElementById('referralsListCount');
+        const listEl = document.getElementById('referralsList');
+        if (listCount) listCount.textContent = invitedUsers.length + ' people';
+        if (listEl) {
+          if (!invitedUsers.length) {
+            listEl.innerHTML = '<div class="text-xs text-gray-500 text-center py-4">No invited users yet. Share your referral link to get started.</div>';
+          } else {
+            listEl.innerHTML = invitedUsers.map(person => {
+              const displayName = this.escapeHTML(String(person.username || 'user').replace(/^@+/, '') || 'user');
+              const accountId = this.escapeHTML(String(person.user_id || ''));
+              const status = this.escapeHTML(String(person.status || 'Pending'));
+              const progress = this.escapeHTML(String(person.progress || '0/2 tasks'));
+              const successful = String(person.status || '').toLowerCase() === 'successful';
+              const statusClass = successful ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400';
+              return '<div class="flex items-center gap-3 rounded-2xl border border-gray-800 bg-gray-950/70 p-3">' +
+                '<div class="w-10 h-10 rounded-full bg-blue-500/15 text-blue-300 flex items-center justify-center shrink-0"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0m8-10a4 4 0 100-8 4 4 0 000 8z"/></svg></div>' +
+                '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-white truncate">' + displayName + '</div><div class="text-[10px] text-gray-500 mt-0.5">ID: ' + accountId + '</div><div class="text-[10px] text-gray-400 mt-1">' + progress + '</div></div>' +
+                '<span class="text-[10px] font-bold rounded-full px-2 py-1 whitespace-nowrap ' + statusClass + '">' + status + '</span></div>';
+            }).join('');
+          }
+        }
 
         const refLink = referrals.referral_link || (user.id ? `https://t.me/${API_CONFIG.BOT_USERNAME}?start=${user.id}` : `https://t.me/${API_CONFIG.BOT_USERNAME}`);
         document.getElementById('referralLinkInput').value = refLink;
