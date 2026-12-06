@@ -454,14 +454,25 @@
 
         <div>
           <label class="block text-xs font-medium text-gray-300 mb-1.5">Payment Method</label>
-          <select id="withdrawMethodInput" required class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
-            <!-- Dynamically populated from mmh_platform_settings.withdrawal_methods or defaults -->
+          <select id="withdrawMethodInput" required onchange="App.updateWithdrawalFields()" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <!-- Payment methods are populated by renderWithdrawals(). -->
+          </select>
+        </div>
+
+        <div id="withdrawNetworkGroup" class="hidden">
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">Select Network</label>
+          <select id="withdrawNetworkInput" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="">Select network</option>
+            <option value="MTN">MTN</option>
+            <option value="9mobile">9mobile</option>
+            <option value="Glo">Glo</option>
+            <option value="Airtel">Airtel</option>
           </select>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-gray-300 mb-1.5">Account Details</label>
-          <textarea id="withdrawAccountInput" rows="2" required placeholder="Enter Bank Name, Account Name & Account Number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+          <label id="withdrawDetailsLabel" for="withdrawAccountInput" class="block text-xs font-medium text-gray-300 mb-1.5">Account Details</label>
+          <input id="withdrawAccountInput" type="text" required autocomplete="off" placeholder="Enter Bank Name, Account Name & Account Number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <button type="submit" id="withdrawSubmitBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-[0.99] transition">
@@ -2062,11 +2073,12 @@
           'Task withdrawals: Every Saturday, ₦600 minimum. Referral withdrawals: Mon, Wed & Fri, ₦1,500 minimum. Withdrawals should reach your bank within 12–24 hours after processing.';
 
         // Mini App withdrawal methods: bank transfer, airtime, and data only.
-        // Keep this list fixed so older central settings cannot restore crypto options.
+        // Keep this list fixed so older central settings cannot restore other options.
         const methodSelect = document.getElementById('withdrawMethodInput');
         const methods = ['Bank Transfer', 'Airtime', 'Data'];
 
         methodSelect.innerHTML = methods.map(m => `<option value="${this.escapeAttr(m)}">${this.escapeHTML(m)}</option>`).join('');
+        this.updateWithdrawalFields();
 
         this.updateWithdrawEligibilityHint();
 
@@ -2135,12 +2147,51 @@
         }
       },
 
+      updateWithdrawalFields() {
+        const methodSelect = document.getElementById('withdrawMethodInput');
+        const networkGroup = document.getElementById('withdrawNetworkGroup');
+        const networkSelect = document.getElementById('withdrawNetworkInput');
+        const detailsLabel = document.getElementById('withdrawDetailsLabel');
+        const detailsInput = document.getElementById('withdrawAccountInput');
+
+        if (!methodSelect || !networkGroup || !networkSelect || !detailsLabel || !detailsInput) return;
+
+        const selectedMethod = methodSelect.value;
+        const isAirtimeOrData = selectedMethod === 'Airtime' || selectedMethod === 'Data';
+
+        networkGroup.classList.toggle('hidden', !isAirtimeOrData);
+        networkSelect.required = isAirtimeOrData;
+        if (!isAirtimeOrData) networkSelect.value = '';
+
+        detailsLabel.textContent = isAirtimeOrData ? 'Phone Number' : 'Account Details';
+        detailsInput.type = isAirtimeOrData ? 'tel' : 'text';
+        detailsInput.inputMode = isAirtimeOrData ? 'tel' : 'text';
+        detailsInput.autocomplete = isAirtimeOrData ? 'tel' : 'off';
+        detailsInput.placeholder = isAirtimeOrData
+          ? 'Enter Phone Number'
+          : 'Enter Bank Name, Account Name & Account Number';
+      },
+
       async submitWithdrawal(event) {
         event.preventDefault();
         const walletType = this.state.selectedWithdrawWallet;
         const amount = parseFloat(document.getElementById('withdrawAmountInput').value);
         const method = document.getElementById('withdrawMethodInput').value;
+        const network = document.getElementById('withdrawNetworkInput').value;
         const accountDetails = document.getElementById('withdrawAccountInput').value.trim();
+        const isAirtimeOrData = method === 'Airtime' || method === 'Data';
+
+        if (isAirtimeOrData && !network) {
+          BOT_BRIDGE.haptic('warning');
+          this.showToast('Select a service network', 'warning');
+          return;
+        }
+
+        if (!accountDetails) {
+          BOT_BRIDGE.haptic('warning');
+          this.showToast(isAirtimeOrData ? 'Enter the phone number' : 'Enter your bank account details', 'warning');
+          return;
+        }
 
         const available = walletType === 'task' ? this.state.user.task_earnings : this.state.user.referral_balance;
         const minReq = walletType === 'task' ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
@@ -2171,7 +2222,9 @@
             wallet_type: walletType,
             amount,
             method,
-            account_details: accountDetails
+            network: isAirtimeOrData ? network : '',
+            account_details: isAirtimeOrData ? `${network} - ${accountDetails}` : accountDetails,
+            phone_number: isAirtimeOrData ? accountDetails : ''
           };
 
           const result = await BOT_BRIDGE.callBot(
@@ -2186,6 +2239,7 @@
           }
 
           document.getElementById('withdrawForm').reset();
+          this.updateWithdrawalFields();
           BOT_BRIDGE.haptic('success');
           this.showToast('Withdrawal request routed to @MakeMoneyHubBot!');
         } catch (err) {
