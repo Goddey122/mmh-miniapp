@@ -1987,7 +1987,7 @@
         document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(settings.min_referral_withdraw)}`;
 
         document.getElementById('withdrawScheduleText').textContent =
-          settings.withdrawal_schedule || 'Withdrawals follow the official schedule configured in mmh_platform_settings.';
+          'Task withdrawals: Every Saturday, ₦600 minimum. Referral withdrawals: Mon, Wed & Fri, ₦1,500 minimum. Withdrawals should reach your bank within 12–24 hours after processing.';
 
         // Populate payment methods from settings
         const methodSelect = document.getElementById('withdrawMethodInput');
