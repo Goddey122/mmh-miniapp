@@ -2339,7 +2339,7 @@
           const raw = String(candidate).trim();
           if (!raw) continue;
 
-          if (/^\\d+(?:\\.\\d+)?$/.test(raw)) {
+          if (/^\d+(?:\.\d+)?$/.test(raw)) {
             const numeric = Number(raw);
             if (numeric > 0) return numeric < 1000000000000 ? numeric * 1000 : numeric;
             continue;
@@ -2347,7 +2347,7 @@
 
           // Parse bot-generated Lagos wall-clock values explicitly. This avoids
           // the browser interpreting them in the phone's local timezone.
-          const lagosMatch = raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?(?:\\s*(?:\\(Africa\\/Lagos\\)|WAT))?$/i);
+          const lagosMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:\s*(?:\(Africa\/Lagos\)|WAT))?$/i);
           if (lagosMatch) {
             const [, year, month, day, hour, minute, second = '0'] = lagosMatch;
             const utc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second));
