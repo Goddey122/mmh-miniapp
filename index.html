@@ -1301,19 +1301,26 @@
         if (incomingUser && typeof incomingUser === 'object') {
           // Accept both Mini App field names and the wallet names used by the bot.
           // Task and referral balances are read separately; never derive them from total balance.
+          const referralData = data.referrals || data.invite || incomingUser.referrals || incomingUser.invite;
           const walletSources = [
             incomingUser,
             incomingUser.wallet,
             incomingUser.balances,
+            incomingUser.referral,
+            incomingUser.referrals,
+            incomingUser.invite,
             data.wallet,
             data.balances,
+            referralData,
             data
           ].filter(source => source && typeof source === 'object');
 
           const walletAliases = {
             total_balance: ['total_balance', 'balance'],
             task_earnings: ['task_earnings', 'task_balance'],
-            referral_earnings: ['referral_earnings'],
+            // The home card displays referral_earnings. Some bot responses
+            // expose that same withdrawable wallet as referral_balance.
+            referral_earnings: ['referral_earnings', 'referral_balance'],
             referral_balance: ['referral_balance', 'referral_earnings'],
             lifetime_earnings: ['lifetime_earnings', 'total_earned', 'earned']
           };
