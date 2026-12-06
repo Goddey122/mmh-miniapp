@@ -1610,33 +1610,43 @@
           pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400';
         }
 
-        // Recent Transactions Preview (max 3) — always show newest date/time first.
+        // Recent Transactions Preview (max 3) — sort by the real transaction timestamp first.
         const recentBox = document.getElementById('homeRecentTransactions');
         const getRecentTransactionTime = (tx) => {
           const toMilliseconds = (value) => {
             if (value === null || value === undefined || value === '') return 0;
+            const raw = String(value).trim();
+            if (!raw) return 0;
 
-            const numericValue = Number(String(value).trim());
-            if (typeof value === 'number' || (String(value).trim() !== '' && Number.isFinite(numericValue))) {
-              const numeric = Number(value);
-              if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+            const numeric = Number(raw);
+            if (Number.isFinite(numeric)) {
+              if (numeric <= 0) return 0;
               return numeric < 1000000000000 ? numeric * 1000 : numeric;
             }
 
-            const parsed = Date.parse(String(value));
+            const parsed = Date.parse(raw);
             return Number.isFinite(parsed) ? parsed : 0;
           };
 
-          const date = tx.date;
-          const time = tx.time;
-          const dateAndTime = date && time ? String(date) + ' ' + String(time) : date;
+          // Prefer precise ledger timestamps over display-only date fields.
+          const candidates = [
+            tx.timestamp,
+            tx.created_at,
+            tx.createdAt,
+            tx.date_time,
+            tx.datetime,
+            tx.processed_at,
+            tx.approved_at,
+            tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null,
+            tx.date,
+            tx.time
+          ];
 
-          return (
-            toMilliseconds(dateAndTime) ||
-            toMilliseconds(tx.timestamp) ||
-            toMilliseconds(date) ||
-            toMilliseconds(time)
-          );
+          for (const candidate of candidates) {
+            const parsed = toMilliseconds(candidate);
+            if (parsed) return parsed;
+          }
+          return 0;
         };
 
         const recent = this.state.transactions
@@ -2578,9 +2588,32 @@
             source.includes('task') ? 'Task Wallet' : 'Wallet');
         const reference = tx.reference || tx.ref || tx.request_reference || '';
         const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
-        const date = tx.date || tx.timestamp || '';
-        const time = tx.time || '';
-        const dateTime = [date, time].filter(Boolean).join(' ');
+        const rawTimestamp = tx.timestamp || tx.created_at || tx.createdAt ||
+          tx.date_time || tx.datetime ||
+          (tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null) ||
+          tx.date || tx.time || '';
+        const numericTimestamp = Number(String(rawTimestamp).trim());
+        const timestampMs = Number.isFinite(numericTimestamp) && String(rawTimestamp).trim() !== ''
+          ? (numericTimestamp < 1000000000000 ? numericTimestamp * 1000 : numericTimestamp)
+          : Date.parse(String(rawTimestamp));
+        let dateTime = '';
+        if (Number.isFinite(timestampMs) && timestampMs > 0) {
+          const parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Africa/Lagos',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23'
+          }).formatToParts(new Date(timestampMs));
+          const part = (type) => parts.find(item => item.type === type)?.value || '';
+          dateTime = part('year') + '-' + part('month') + '-' + part('day') +
+            ' ' + part('hour') + ':' + part('minute') + ':' + part('second') + ' WAT';
+        } else {
+          dateTime = [tx.date, tx.time].filter(Boolean).join(' ');
+        }
 
         return `
           <div class="p-3.5 rounded-2xl bg-gray-900/90 border border-gray-800/90 flex items-center justify-between gap-3">
