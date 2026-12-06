@@ -2085,7 +2085,7 @@
         document.getElementById('withdrawTaskBalDisplay').textContent = this.formatMoney(user.task_earnings);
         document.getElementById('withdrawRefBalDisplay').textContent = this.formatMoney(user.referral_balance);
 
-        const taskMinimum = Math.max(1000, Number(settings.min_task_withdraw || 0));
+        const taskMinimum = Math.max(600, Number(settings.min_task_withdraw || 0));
         const referralMinimum = Math.max(1500, Number(settings.min_referral_withdraw || 0));
         document.getElementById('withdrawTaskMinDisplay').textContent = `Min: ${this.formatMoney(taskMinimum)}`;
         document.getElementById('withdrawRefMinDisplay').textContent = `Min: ${this.formatMoney(referralMinimum)}`;
@@ -2142,7 +2142,7 @@
         const isTask = this.state.selectedWithdrawWallet === 'task';
         const available = isTask ? this.state.user.task_earnings : this.state.user.referral_balance;
         const configuredMinimum = isTask ? this.state.settings.min_task_withdraw : this.state.settings.min_referral_withdraw;
-        const minReq = Math.max(isTask ? 1000 : 1500, Number(configuredMinimum || 0));
+        const minReq = Math.max(isTask ? 600 : 1500, Number(configuredMinimum || 0));
         const hintEl = document.getElementById('withdrawEligibilityHint');
 
         if (available === null || available === undefined) {
@@ -2229,7 +2229,7 @@
           return;
         }
 
-        const requiredMinimum = walletType === 'task' ? 1000 : 1500;
+        const requiredMinimum = walletType === 'task' ? 600 : 1500;
         const effectiveMinimum = minReq === null || minReq === undefined
           ? requiredMinimum
           : Math.max(requiredMinimum, Number(minReq));
