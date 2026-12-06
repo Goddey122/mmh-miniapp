@@ -1610,9 +1610,48 @@
           pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400';
         }
 
-        // Recent Transactions Preview (max 3)
+        // Recent Transactions Preview (max 3) — always show newest date/time first.
         const recentBox = document.getElementById('homeRecentTransactions');
-        const recent = this.state.transactions.slice(0, 3);
+        const getRecentTransactionTime = (tx) => {
+          const toMilliseconds = (value) => {
+            if (value === null || value === undefined || value === '') return 0;
+
+            const numericValue = Number(String(value).trim());
+            if (typeof value === 'number' || (String(value).trim() !== '' && Number.isFinite(numericValue))) {
+              const numeric = Number(value);
+              if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+              return numeric < 1000000000000 ? numeric * 1000 : numeric;
+            }
+
+            const parsed = Date.parse(String(value));
+            return Number.isFinite(parsed) ? parsed : 0;
+          };
+
+          const date = tx.date;
+          const time = tx.time;
+          const dateAndTime = date && time ? String(date) + ' ' + String(time) : date;
+
+          return (
+            toMilliseconds(dateAndTime) ||
+            toMilliseconds(tx.timestamp) ||
+            toMilliseconds(date) ||
+            toMilliseconds(time)
+          );
+        };
+
+        const recent = this.state.transactions
+          .map((tx, index) => ({
+            tx,
+            index,
+            sortTime: getRecentTransactionTime(tx)
+          }))
+          .sort((a, b) => {
+            if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
+            return b.index - a.index;
+          })
+          .slice(0, 3)
+          .map(entry => entry.tx);
+
         if (!recent.length) {
           recentBox.innerHTML = `
             <div class="text-center py-5 text-xs text-gray-500">
