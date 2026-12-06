@@ -2156,15 +2156,8 @@
         const refLink = referrals.referral_link || (user.id ? `https://t.me/${API_CONFIG.BOT_USERNAME}?start=${user.id}` : `https://t.me/${API_CONFIG.BOT_USERNAME}`);
         document.getElementById('referralLinkInput').value = refLink;
 
-        const referralRuleText = String(
-          settings.referral_rule ||
-          'Referral commissions are credited automatically once your invited friend qualifies.'
-        );
         document.getElementById('referralRuleText').textContent =
-          referralRuleText
-            .replace(/\s*\bcriteria\b[^.]*\./i, '')
-            .replace(/\\s{2,}/g, ' ')
-            .trim();
+          'Referral commissions are credited automatically when your invited friend completes the qualification requirements. More details are in Help.';
       },
 
       async copyReferralLink() {
