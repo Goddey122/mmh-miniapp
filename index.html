@@ -2104,10 +2104,22 @@
           const action = String(record.action || '').toLowerCase().replace(/[- ]/g, '_');
           const wallet = String(record.wallet || record.wallet_type || '').toLowerCase();
           const text = [type, transaction, source, description, category, action, wallet].join(' ');
-          const isWithdrawal = !fromLedger ||
+          const hasPayoutDetails = Boolean(
+            record.method ||
+            record.payment_method ||
+            record.bank_name ||
+            record.bank ||
+            record.account_number ||
+            record.account_name
+          );
+          const hasWithdrawalRequestReference = /^(TASK|REF)-/i.test(reference);
+          // Referral reward references and wallet labels are not withdrawals.
+          // A ledger row must explicitly describe a withdrawal; a separate
+          // withdrawals array may also identify a request by its payout details.
+          const isWithdrawal =
             type === 'withdrawal' ||
             text.includes('withdraw') ||
-            /^(TASK|REF)-/i.test(reference);
+            (!fromLedger && hasWithdrawalRequestReference && hasPayoutDetails);
           if (!isWithdrawal) return;
           const key = reference || [record.wallet_type || record.wallet || '', record.amount || '', record.timestamp || record.date || '', transaction].join('|');
           if (seen.has(key)) return;
@@ -2117,7 +2129,9 @@
             ? 'Referral'
             : 'Task';
           let status = String(record.status || '').trim();
-          if (!status || status.toLowerCase() === 'processing' || transaction.includes('reserved')) {
+          // Keep the saved admin decision. Only an empty/processing status is
+          // presented as Pending; "reserved" must never overwrite Approved/Rejected.
+          if (!status || status.toLowerCase() === 'processing') {
             status = 'Pending';
           }
           records.push({
