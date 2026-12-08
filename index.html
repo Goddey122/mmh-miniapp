@@ -994,6 +994,8 @@
         SUBMIT_PROOF: 'ma_submit_proof',
         CLAIM_BONUS: 'ma_claim_bonus',
         WITHDRAW: 'ma_withdraw',
+        AD_START: 'ma_ad_start',
+        AD_STATUS: 'ma_ad_status',
         VIEW_TASK1_EXAMPLE: 'ma_view_task1_example'
       }
     };
@@ -1067,7 +1069,11 @@
           timestamp: Date.now(),
           // The TBC ma_withdraw handler reads withdrawal fields at the top level.
           // Keep payload nested for the other Mini App commands.
-          ...(command === API_CONFIG.COMMANDS.WITHDRAW ? payload : {}),
+          ...(
+            command === API_CONFIG.COMMANDS.WITHDRAW ||
+            command === API_CONFIG.COMMANDS.AD_START ||
+            command === API_CONFIG.COMMANDS.AD_STATUS
+          ? payload : {}),
           payload
         };
 
@@ -2401,6 +2407,63 @@
         });
       },
 
+      async ensureAdSession(purpose) {
+        // First check whether the required adverts have already been completed.
+        let status = null;
+
+        try {
+          status = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.AD_STATUS,
+            { purpose },
+            { allowSendDataFallback: false }
+          );
+        } catch (statusError) {
+          // If no session exists yet, ma_ad_start creates it below.
+        }
+
+        if (status && status.ready === true) {
+          return true;
+        }
+
+        const started = await BOT_BRIDGE.callBot(
+          API_CONFIG.COMMANDS.AD_START,
+          { purpose },
+          { allowSendDataFallback: false }
+        );
+
+        if (!started || started.ok !== true) {
+          throw new Error(
+            started?.error ||
+            started?.message ||
+            'The advert session could not be started.'
+          );
+        }
+
+        if (started.ready === true) {
+          return true;
+        }
+
+        const remaining = Number(
+          started.ads_remaining ??
+          (Number(started.ads_total || started.required || 0) -
+           Number(started.ads_completed || started.completed || 0))
+        );
+
+        const instruction = purpose === 'daily_bonus'
+          ? 'Complete the 5 required reward adverts in your Telegram bot chat.'
+          : 'Complete the required 2 or 3 reward adverts in your Telegram bot chat.';
+
+        this.showToast(
+          started.message ||
+          (instruction + (remaining > 0 ? ' ' + remaining + ' advert(s) remaining.' : '') +
+           ' Then return here and tap the button again.'),
+          'warning'
+        );
+
+        BOT_BRIDGE.haptic('warning');
+        return false;
+      },
+
       async submitWithdrawal(event) {
         event.preventDefault();
 
@@ -2489,6 +2552,10 @@
             account_name: accountName,
             phone_number: ''
           };
+
+          // Require the completed withdrawal advert session before submitting.
+          const adsReady = await this.ensureAdSession('withdrawal');
+          if (!adsReady) return;
 
           const result = await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.WITHDRAW,
@@ -2714,10 +2781,14 @@
         btn.textContent = 'Claiming Bonus...';
 
         try {
+          // Require all five reward adverts before requesting the bonus credit.
+          const adsReady = await this.ensureAdSession('daily_bonus');
+          if (!adsReady) return;
+
           const result = await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.CLAIM_BONUS,
             {},
-            { allowSendDataFallback: true }
+            { allowSendDataFallback: false }
           );
 
           // Unwrap common Worker/TBC response envelopes.
