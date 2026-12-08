@@ -2181,13 +2181,13 @@
         }
 
         // ISO strings with an explicit timezone already identify an exact moment.
-        if (/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) {
+        if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
           return Date.parse(value);
         }
 
         // Treat timezone-free date/time strings as Lagos wall-clock time,
         // rather than allowing the browser to assume UTC and add one hour.
-        const match = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,3}))?)?)?$/);
+        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2})(?:\\.(\d{1,3}))?)?)?$/);
         if (match) {
           const [, year, month, day, hour = '0', minute = '0', second = '0', fraction = '0'] = match;
           const milliseconds = Number((fraction + '00').slice(0, 3));
