@@ -1415,10 +1415,19 @@
           this.updateSyncBadge(false);
           if (syncIcon) syncIcon.classList.remove('animate-spin');
           if (manual) {
-            this.showToast('Set API_CONFIG.WEBHOOK_URL to sync live bot data', 'warning');
+            this.showToast('Refresh failed. Check your network, then try again.', 'error');
           }
           return;
         }
+
+        let refreshTimedOut = false;
+        const refreshTimeout = manual ? setTimeout(() => {
+          refreshTimedOut = true;
+          if (syncIcon) syncIcon.classList.remove('animate-spin');
+          this.updateSyncBadge(false);
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Refresh failed. Check your network, then try again.', 'error');
+        }, 20000) : null;
 
         try {
           // Fetch HOME first and on its own. It is the authoritative source
@@ -1446,6 +1455,8 @@
           const inviteRes = secondaryResults[1].status === 'fulfilled' ? secondaryResults[1].value : null;
           const boardRes = secondaryResults[2].status === 'fulfilled' ? secondaryResults[2].value : null;
 
+          if (manual && refreshTimedOut) return;
+
           if (tasksRes) this.applyBotPayload(tasksRes, API_CONFIG.COMMANDS.TASKS);
           if (inviteRes) this.applyBotPayload(inviteRes, API_CONFIG.COMMANDS.INVITE);
           if (boardRes) this.applyBotPayload(boardRes, API_CONFIG.COMMANDS.BOARD);
@@ -1467,59 +1478,24 @@
               : null)
             .filter(Boolean);
 
-          if (manual && failedCommands.length) {
-            this.showToast('Some data could not sync: ' + failedCommands.join(' | ').slice(0, 180), 'warning');
-          }
-
           if (manual) {
+            if (!homeSynced || failedCommands.length) {
+              BOT_BRIDGE.haptic('error');
+              this.showToast('Refresh failed. Check your network, then try again.', 'error');
+              return;
+            }
             BOT_BRIDGE.haptic('success');
-            // Show the actual HOME response shape; HTTP success alone is not wallet sync.
-            const unwrapForDiagnostics = (value) => {
-              let current = value;
-              for (let i = 0; i < 4 && current && typeof current === 'object'; i++) {
-                const nested = current.data || current.result || current.body || current.response;
-                if (!nested || typeof nested !== 'object') break;
-                current = nested;
-              }
-              return current && typeof current === 'object' ? current : {};
-            };
-            const homeData = unwrapForDiagnostics(homeRes);
-            const inviteData = unwrapForDiagnostics(inviteRes);
-            const inviteRef = inviteData.referrals || inviteData.invite || {};
-            const inviteUser = inviteData.user || inviteData.home || {};
-            const inviteSources = [inviteRef, inviteUser, inviteData]
-              .filter(source => source && typeof source === 'object');
-            const readInviteValue = (keys) => {
-              for (const source of inviteSources) {
-                for (const key of keys) {
-                  if (source[key] !== undefined && source[key] !== null && source[key] !== '') {
-                    return source[key];
-                  }
-                }
-              }
-              return 'MISSING';
-            };
-            const inviteStatus = [
-              'invited=' + readInviteValue(['total_invited', 'invited']),
-              'pending=' + readInviteValue(['pending_referrals']),
-              'successful=' + readInviteValue(['successful_referrals']),
-              'earnings=' + readInviteValue(['referral_earnings']),
-              'wallet=' + readInviteValue(['referral_balance']),
-              'people=' + (Array.isArray(inviteRef.invited_users) ? inviteRef.invited_users.length : 'MISSING')
-            ].join(', ');
-            const inviteKeys = Object.keys(inviteData).slice(0, 14).join(', ') || 'none';
-            const inviteError = inviteData.error ?? inviteData.message ?? inviteData.details ?? 'no error text returned';
-            const inviteErrorText = typeof inviteError === 'string' ? inviteError : JSON.stringify(inviteError);
-            this.showToast('Referral backend: ' + inviteStatus + '. Message: ' + String(inviteErrorText).slice(0, 90) + '. Keys: ' + inviteKeys, 'warning');
+            this.showToast('Logged In — Your account is up to date.', 'success');
           }
         } catch (err) {
           console.error('Sync error:', err);
           this.updateSyncBadge(false);
-          if (manual) {
+          if (manual && !refreshTimedOut) {
             BOT_BRIDGE.haptic('error');
-            this.showToast(`Sync failed: ${err.message || 'Unknown error'}`, 'error');
+            this.showToast('Refresh failed. Check your network, then try again.', 'error');
           }
         } finally {
+          if (refreshTimeout) clearTimeout(refreshTimeout);
           if (syncIcon) syncIcon.classList.remove('animate-spin');
         }
       },
