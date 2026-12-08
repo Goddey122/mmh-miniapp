@@ -2164,15 +2164,40 @@
               record.date_time || record.datetime ||
               (record.date && record.time ? String(record.date) + ' ' + String(record.time) : null) ||
               record.date || '';
-            const numeric = Number(raw);
-            if (Number.isFinite(numeric) && String(raw).trim() !== '') {
-              return numeric < 1000000000000 ? numeric * 1000 : numeric;
-            }
-            const parsed = Date.parse(String(raw));
+            const parsed = this.parseHistoryTimestamp(raw);
             return Number.isFinite(parsed) ? parsed : 0;
           };
           return getTime(b) - getTime(a);
         });
+      },
+
+      parseHistoryTimestamp(raw) {
+        const value = String(raw ?? '').trim();
+        if (!value) return NaN;
+
+        const numeric = Number(value);
+        if (Number.isFinite(numeric)) {
+          return numeric < 1000000000000 ? numeric * 1000 : numeric;
+        }
+
+        // ISO strings with an explicit timezone already identify an exact moment.
+        if (/(?:Z|[+-]\\d{2}:?\\d{2})$/i.test(value)) {
+          return Date.parse(value);
+        }
+
+        // Treat timezone-free date/time strings as Lagos wall-clock time,
+        // rather than allowing the browser to assume UTC and add one hour.
+        const match = value.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.(\\d{1,3}))?)?)?$/);
+        if (match) {
+          const [, year, month, day, hour = '0', minute = '0', second = '0', fraction = '0'] = match;
+          const milliseconds = Number((fraction + '00').slice(0, 3));
+          return Date.UTC(
+            Number(year), Number(month) - 1, Number(day),
+            Number(hour), Number(minute), Number(second), milliseconds
+          ) - (60 * 60 * 1000);
+        }
+
+        return Date.parse(value);
       },
 
       formatWithdrawalDateTime(record) {
@@ -2180,10 +2205,7 @@
           record.date_time || record.datetime ||
           (record.date && record.time ? String(record.date) + ' ' + String(record.time) : null) ||
           record.date || record.time || '';
-        const numeric = Number(String(raw).trim());
-        const timestampMs = Number.isFinite(numeric) && String(raw).trim() !== ''
-          ? (numeric < 1000000000000 ? numeric * 1000 : numeric)
-          : Date.parse(String(raw));
+        const timestampMs = this.parseHistoryTimestamp(raw);
         if (Number.isFinite(timestampMs) && timestampMs > 0) {
           return new Intl.DateTimeFormat('en-GB', {
             timeZone: 'Africa/Lagos',
@@ -2980,10 +3002,7 @@
           tx.date_time || tx.datetime ||
           (tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null) ||
           tx.date || tx.time || '';
-        const numericTimestamp = Number(String(rawTimestamp).trim());
-        const timestampMs = Number.isFinite(numericTimestamp) && String(rawTimestamp).trim() !== ''
-          ? (numericTimestamp < 1000000000000 ? numericTimestamp * 1000 : numericTimestamp)
-          : Date.parse(String(rawTimestamp));
+        const timestampMs = this.parseHistoryTimestamp(rawTimestamp);
         let dateTime = '';
         if (Number.isFinite(timestampMs) && timestampMs > 0) {
           const parts = new Intl.DateTimeFormat('en-GB', {
