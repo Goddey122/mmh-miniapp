@@ -2101,7 +2101,7 @@
           const source = String(record.source || '').toLowerCase();
           const description = String(record.description || '').toLowerCase();
           const text = [type, transaction, source, description].join(' ');
-          const isWithdrawal = text.includes('withdraw') || /^(TASK|REF)-/i.test(reference);
+          const isWithdrawal = !fromLedger || text.includes('withdraw') || /^(TASK|REF)-/i.test(reference);
           if (!isWithdrawal) return;
           const key = reference || [record.wallet_type || record.wallet || '', record.amount || '', record.timestamp || record.date || '', transaction].join('|');
           if (seen.has(key)) return;
