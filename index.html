@@ -1137,6 +1137,7 @@
         isSynced: false,
         activeScreen: 'home',
         selectedWithdrawWallet: 'task',
+        withdrawalManualOverride: false,
         taskFilter: 'ALL',
         historyFilter: 'ALL',
         proofImageBase64: null,
@@ -1268,6 +1269,16 @@
 
         // 1. Central settings
         const incomingSettings = data.mmh_platform_settings || data.settings;
+
+        // Manual portal opening is the only schedule override.
+        // The gateway exposes this value from withdrawal_portal_manual_override.
+        const portalOverride =
+          data.withdrawal_portal_manual_override ??
+          incomingSettings?.withdrawal_portal_manual_override ??
+          data.portal?.manual_override ??
+          false;
+        this.state.withdrawalManualOverride =
+          portalOverride === true || portalOverride === 1 || portalOverride === 'true';
         if (incomingSettings && typeof incomingSettings === 'object') {
           this.state.settings = { ...this.state.settings, ...incomingSettings };
         }
@@ -2323,6 +2334,9 @@
       },
 
       isWithdrawalWindowOpen(walletType) {
+        // An admin's manual opening overrides all normal schedule restrictions.
+        if (this.state.withdrawalManualOverride === true) return true;
+
         const parts = new Intl.DateTimeFormat('en-GB', {
           timeZone: 'Africa/Lagos',
           weekday: 'short',
@@ -2335,19 +2349,19 @@
         const minutes = Number(values.hour) * 60 + Number(values.minute);
 
         if (walletType === 'task') {
-          // Task withdrawals: Saturday, 5:00 PM–6:00 PM WAT.
+          // Task withdrawals: every Saturday, 5:00 PM–6:00 PM WAT.
           return weekday === 'Sat' && minutes >= 17 * 60 && minutes < 18 * 60;
         }
 
-        // Referral withdrawals: Monday, Wednesday and Friday (no separate
-        // opening hours are specified in the existing Payment Schedule & Rules).
-        return ['Mon', 'Wed', 'Fri'].includes(weekday);
+        // Referral withdrawals: Monday, Wednesday and Friday, 8:00 PM–9:00 PM WAT.
+        return ['Mon', 'Wed', 'Fri'].includes(weekday) &&
+          minutes >= 20 * 60 && minutes < 21 * 60;
       },
 
       showWithdrawalScheduleModal(walletType) {
         const schedule = walletType === 'task'
-          ? 'Saturday, 5:00 PM–6:00 PM WAT'
-          : 'Monday, Wednesday & Friday';
+          ? 'Every Saturday, 5:00 PM–6:00 PM WAT'
+          : 'Monday, Wednesday & Friday, 8:00 PM–9:00 PM WAT';
         const existing = document.getElementById('withdrawalScheduleModal');
         if (existing) existing.remove();
 
@@ -2359,7 +2373,7 @@
             <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-600 text-4xl font-bold text-white">!</div>
             <h3 class="mb-2 text-2xl font-extrabold text-red-600">Withdrawal Not Allowed</h3>
             <p class="text-base leading-relaxed text-gray-900">Today is not the time for withdrawal.</p>
-            <p class="mt-2 text-sm leading-relaxed text-gray-700">Please try again during the next scheduled withdrawal period:</p>
+            <p class="mt-2 text-sm leading-relaxed text-gray-700">Please try again on the next scheduled day:</p>
             <p class="mt-2 font-bold text-gray-900">${schedule}</p>
             <p class="mt-3 text-sm text-gray-600">Thank you!</p>
             <button type="button" id="withdrawalScheduleModalClose" class="mt-5 w-full rounded-2xl bg-emerald-600 px-5 py-3 font-bold text-white">Got It</button>
