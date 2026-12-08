@@ -2729,9 +2729,11 @@
       renderHistory() {
         const container = document.getElementById('fullHistoryContainer');
         const filter = this.state.historyFilter;
-        const list = filter === 'ALL'
-          ? this.state.transactions
-          : this.state.transactions.filter(t => {
+        const list = filter === 'withdrawal'
+          ? this.getWithdrawalRecords()
+          : filter === 'ALL'
+            ? this.state.transactions
+            : this.state.transactions.filter(t => {
               const type = String(t.type || '').toLowerCase();
               const transaction = String(t.transaction || '').toLowerCase();
               const source = String(t.source || '').toLowerCase();
@@ -2833,8 +2835,11 @@
               return type === filter.toLowerCase();
             });
 
-        // Keep the History screen and Home preview on one shared newest-first ledger order.
-        const sortedList = this.getSortedTransactionHistory().filter(tx => list.includes(tx));
+        // Withdrawal History and Ledger > Withdrawals use the exact same
+        // records and ordering from getWithdrawalRecords().
+        const sortedList = filter === 'withdrawal'
+          ? list
+          : this.getSortedTransactionHistory().filter(tx => list.includes(tx));
 
         if (!sortedList.length) {
           container.innerHTML = `
