@@ -2087,6 +2087,121 @@
         }
       },
 
+      // Build one shared withdrawal list from explicit withdrawal records and the central ledger.
+      // The bot currently records reservations in transaction_history, so the Withdraw tab
+      // must not depend only on a separate data.withdrawals array.
+      getWithdrawalRecords() {
+        const records = [];
+        const seen = new Set();
+        const addRecord = (record, fromLedger = false) => {
+          if (!record || typeof record !== 'object') return;
+          const reference = String(record.reference || record.ref || record.request_reference || record.request_id || '').trim();
+          const type = String(record.type || '').toLowerCase();
+          const transaction = String(record.transaction || '').toLowerCase();
+          const source = String(record.source || '').toLowerCase();
+          const description = String(record.description || '').toLowerCase();
+          const text = [type, transaction, source, description].join(' ');
+          const isWithdrawal = text.includes('withdraw') || /^(TASK|REF)-/i.test(reference);
+          if (!isWithdrawal) return;
+          const key = reference || [record.wallet_type || record.wallet || '', record.amount || '', record.timestamp || record.date || '', transaction].join('|');
+          if (seen.has(key)) return;
+          seen.add(key);
+          const walletText = String(record.wallet_type || record.wallet || record.source || '').toLowerCase();
+          const walletType = walletText.includes('referral') || reference.toUpperCase().startsWith('REF-')
+            ? 'Referral'
+            : 'Task';
+          let status = String(record.status || '').trim();
+          if (!status || status.toLowerCase() === 'processing' || transaction.includes('reserved')) {
+            status = 'Pending';
+          }
+          records.push({
+            ...record,
+            reference,
+            wallet_type: record.wallet_type || walletType,
+            amount: Math.abs(Number(record.amount) || 0),
+            status,
+            _from_ledger: fromLedger
+          });
+        };
+
+        (Array.isArray(this.state.withdrawals) ? this.state.withdrawals : []).forEach(record => addRecord(record, false));
+        (Array.isArray(this.state.transactions) ? this.state.transactions : []).forEach(record => addRecord(record, true));
+
+        return records.sort((a, b) => {
+          const getTime = record => {
+            const raw = record.timestamp || record.created_at || record.createdAt ||
+              record.date_time || record.datetime ||
+              (record.date && record.time ? String(record.date) + ' ' + String(record.time) : null) ||
+              record.date || '';
+            const numeric = Number(raw);
+            if (Number.isFinite(numeric) && String(raw).trim() !== '') {
+              return numeric < 1000000000000 ? numeric * 1000 : numeric;
+            }
+            const parsed = Date.parse(String(raw));
+            return Number.isFinite(parsed) ? parsed : 0;
+          };
+          return getTime(b) - getTime(a);
+        });
+      },
+
+      formatWithdrawalDateTime(record) {
+        const raw = record.timestamp || record.created_at || record.createdAt ||
+          record.date_time || record.datetime ||
+          (record.date && record.time ? String(record.date) + ' ' + String(record.time) : null) ||
+          record.date || record.time || '';
+        const numeric = Number(String(raw).trim());
+        const timestampMs = Number.isFinite(numeric) && String(raw).trim() !== ''
+          ? (numeric < 1000000000000 ? numeric * 1000 : numeric)
+          : Date.parse(String(raw));
+        if (Number.isFinite(timestampMs) && timestampMs > 0) {
+          return new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Africa/Lagos',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23'
+          }).format(new Date(timestampMs)).replace(' at ', ', ') + ' WAT';
+        }
+        return [record.date, record.time].filter(Boolean).join(' ');
+      },
+
+      buildWithdrawalCardHTML(record) {
+        const walletText = String(record.wallet_type || record.wallet || record.source || '').toLowerCase();
+        const walletName = walletText.includes('referral') ||
+          String(record.reference || '').toUpperCase().startsWith('REF-')
+          ? 'Referral Wallet Withdrawal'
+          : 'Task Wallet Withdrawal';
+        const status = String(record.status || 'Pending');
+        const normalizedStatus = status.toLowerCase();
+        const isPending = ['pending', 'processing', 'notification_sending', 'notification_unknown', 'pending_review'].includes(normalizedStatus);
+        const badgeClass = isPending
+          ? 'bg-amber-500/15 text-amber-400'
+          : normalizedStatus === 'approved' || normalizedStatus === 'paid' || normalizedStatus === 'completed'
+            ? 'bg-emerald-500/15 text-emerald-400'
+            : normalizedStatus === 'rejected' || normalizedStatus === 'failed'
+              ? 'bg-rose-500/15 text-rose-400'
+              : 'bg-gray-700 text-gray-300';
+        const amount = Math.abs(Number(record.amount) || 0);
+        const dateTime = this.formatWithdrawalDateTime(record);
+        const reference = record.reference || record.ref || record.request_reference || record.request_id || '';
+        return `
+          <div class="px-3 py-2.5 rounded-xl bg-gray-900/90 border border-gray-800/90">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-white truncate">${this.escapeHTML(walletName)}</div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${badgeClass}">${this.escapeHTML(status)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-1">
+              <div class="text-xs font-extrabold font-mono text-rose-400">−${this.formatMoney(amount)}</div>
+              <div class="text-[10px] text-gray-400 text-right">${this.escapeHTML(this.formatMoney(amount))} • ${this.escapeHTML(dateTime)}</div>
+            </div>
+            ${reference ? `<div class="text-[10px] text-gray-500 mt-1 break-all">${this.escapeHTML(reference)}</div>` : ''}
+          </div>
+        `;
+      },
+
       // 3. Render Withdrawals Screen
       selectWithdrawWallet(walletType) {
         BOT_BRIDGE.haptic('light');
@@ -2130,38 +2245,17 @@
 
         this.updateWithdrawEligibilityHint();
 
-        // Render Withdrawal History
+        // Render the shared ledger-backed Withdrawal History.
         const histBox = document.getElementById('withdrawalHistoryContainer');
-        if (!withdrawals.length) {
+        const withdrawalRecords = this.getWithdrawalRecords();
+        if (!withdrawalRecords.length) {
           histBox.innerHTML = `
             <div class="text-center py-5 text-xs text-gray-500">
               No withdrawal requests recorded yet.
             </div>
           `;
         } else {
-          histBox.innerHTML = withdrawals.map(w => {
-            const st = (w.status || 'Pending').toLowerCase();
-            const badgeClass = st === 'paid' || st === 'approved'
-              ? 'bg-emerald-500/15 text-emerald-400'
-              : st === 'rejected'
-                ? 'bg-red-500/15 text-red-400'
-                : 'bg-amber-500/15 text-amber-400';
-
-            return `
-              <div class="p-3 rounded-2xl bg-gray-950/70 border border-gray-800/80 flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-xs font-bold text-white capitalize">${this.escapeHTML(w.wallet_type || 'Wallet')} Withdrawal</div>
-                  <div class="text-[11px] text-gray-400 mt-0.5">${this.escapeHTML(w.method || '')} • ${this.escapeHTML(w.date || '')}</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs font-bold font-mono text-white">${this.formatMoney(w.amount)}</div>
-                  <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">
-                    ${this.escapeHTML(w.status || 'Pending')}
-                  </span>
-                </div>
-              </div>
-            `;
-          }).join('');
+          histBox.innerHTML = withdrawalRecords.map(record => this.buildWithdrawalCardHTML(record)).join('');
         }
       },
 
@@ -2297,8 +2391,33 @@
             throw new Error(reason || 'The bot did not confirm that your request was submitted. Please try again.');
           }
 
-          if (result.user_data) {
-            this.applyBotPayload(result);
+          // Refresh any returned wallet/ledger payload, then add a local pending
+          // entry immediately so the user sees the confirmed request without waiting
+          // for the next background sync.
+          this.applyBotPayload(result);
+          const requestId = String(result.request_id || result.requestId || '').trim();
+          if (requestId) {
+            const alreadyRecorded = this.state.transactions.some(tx =>
+              String(tx.reference || tx.ref || tx.request_reference || '').trim() === requestId
+            );
+            const now = Date.now();
+            if (!alreadyRecorded) {
+              this.state.transactions.unshift({
+                type: 'debit',
+                source: walletType === 'referral' ? 'Referral Withdrawal' : 'Task Withdrawal',
+                wallet: walletType === 'referral' ? 'Referral Wallet' : 'Task Wallet',
+                transaction: 'Withdrawal Reserved',
+                amount,
+                reference: requestId,
+                description: walletType === 'referral' ? 'Referral Wallet Withdrawal' : 'Task Wallet Withdrawal',
+                status: 'pending',
+                timestamp: Math.floor(now / 1000),
+                date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date(now)),
+                time: new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(new Date(now))
+              });
+            }
+            this.renderAll();
+          } else if (result.user_data) {
             this.renderAll();
           }
 
@@ -2709,7 +2828,11 @@
           return;
         }
 
-        container.innerHTML = sortedList.map(tx => this.buildTransactionRowHTML(tx)).join('');
+        container.innerHTML = sortedList.map(tx =>
+          filter === 'withdrawal'
+            ? this.buildWithdrawalCardHTML(tx)
+            : this.buildTransactionRowHTML(tx)
+        ).join('');
       },
 
       openSupportLink() {
