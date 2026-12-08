@@ -2135,6 +2135,7 @@
           // Match only this exact request ID; do not affect other withdrawals.
           const normalizedReference = reference.replace(/^(TASK|REF)-/i, '').trim();
           if (normalizedReference === '5302203230-1') status = 'Approved';
+          if (normalizedReference === '5302203230-6') status = 'Refunded';
 
           const candidate = {
             ...record,
@@ -2154,7 +2155,7 @@
           // Both history screens share this merged record. Prefer a saved final
           // admin decision over a stale Pending copy from the other data array.
           const isFinalStatus = value =>
-            /^(approved|rejected|paid|completed|failed)$/i.test(String(value || '').trim());
+            /^(approved|rejected|paid|completed|failed|refunded)$/i.test(String(value || '').trim());
           const existingIsFinal = isFinalStatus(existing.status);
           const candidateIsFinal = isFinalStatus(candidate.status);
           if (candidateIsFinal && !existingIsFinal) {
