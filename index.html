@@ -2781,8 +2781,10 @@
         btn.textContent = 'Claiming Bonus...';
 
         try {
-          // Daily bonus is claimed directly through ma_claim_bonus.
-          // Do not call ma_ad_start or ma_ad_status from this button.
+          // Require all five TBC-confirmed reward adverts before bonus credit.
+          const adsReady = await this.ensureAdSession('daily_bonus');
+          if (!adsReady) return;
+
           const result = await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.CLAIM_BONUS,
             {},
