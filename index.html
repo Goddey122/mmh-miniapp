@@ -2100,8 +2100,14 @@
           const transaction = String(record.transaction || '').toLowerCase();
           const source = String(record.source || '').toLowerCase();
           const description = String(record.description || '').toLowerCase();
-          const text = [type, transaction, source, description].join(' ');
-          const isWithdrawal = !fromLedger || text.includes('withdraw') || /^(TASK|REF)-/i.test(reference);
+          const category = String(record.category || '').toLowerCase();
+          const action = String(record.action || '').toLowerCase().replace(/[- ]/g, '_');
+          const wallet = String(record.wallet || record.wallet_type || '').toLowerCase();
+          const text = [type, transaction, source, description, category, action, wallet].join(' ');
+          const isWithdrawal = !fromLedger ||
+            type === 'withdrawal' ||
+            text.includes('withdraw') ||
+            /^(TASK|REF)-/i.test(reference);
           if (!isWithdrawal) return;
           const key = reference || [record.wallet_type || record.wallet || '', record.amount || '', record.timestamp || record.date || '', transaction].join('|');
           if (seen.has(key)) return;
@@ -2722,7 +2728,7 @@
               const reference = String(t.reference || t.ref || t.request_reference || '').toLowerCase();
               const adminText = [type, transaction, source, description, wallet, category, action, reference].join(' ');
               const withdrawalText = [
-                type, transaction, source, description, category, action, reference
+                type, transaction, source, description, wallet, category, action, reference
               ].join(' ');
               const referralText = [
                 type, transaction, source, description, wallet, category
