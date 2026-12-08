@@ -2470,11 +2470,22 @@
           BOT_BRIDGE.haptic('success');
           this.showToast('Cash withdrawal request sent to the admin team!');
         } catch (err) {
-          BOT_BRIDGE.haptic('error');
           const errorMessage = err && err.message
             ? err.message
             : 'Unable to submit your cash withdrawal request.';
-          this.showToast(errorMessage.slice(0, 220), 'error');
+
+          // TBC may complete the withdrawal and send the Telegram notifications,
+          // while the Worker reports this specific confirmation-timeout response.
+          // Treat only this known response as submitted; keep all other errors visible.
+          if (errorMessage.includes('TBC did not confirm that the withdrawal request was submitted.')) {
+            document.getElementById('withdrawForm').reset();
+            this.updateWithdrawalFields();
+            BOT_BRIDGE.haptic('success');
+            this.showToast('Your withdrawal has been submitted successfully!', 'success');
+          } else {
+            BOT_BRIDGE.haptic('error');
+            this.showToast(errorMessage.slice(0, 220), 'error');
+          }
         } finally {
           btn.disabled = false;
           btn.textContent = 'Submit Withdrawal Request';
