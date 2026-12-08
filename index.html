@@ -2091,8 +2091,7 @@
       // The bot currently records reservations in transaction_history, so the Withdraw tab
       // must not depend only on a separate data.withdrawals array.
       getWithdrawalRecords() {
-        const records = [];
-        const seen = new Set();
+        const recordsByKey = new Map();
         const addRecord = (record, fromLedger = false) => {
           if (!record || typeof record !== 'object') return;
           const reference = String(record.reference || record.ref || record.request_reference || record.request_id || '').trim();
@@ -2113,40 +2112,59 @@
             record.account_name
           );
           const hasWithdrawalRequestReference = /^(TASK|REF)-/i.test(reference);
-          // Referral reward references and wallet labels are not withdrawals.
-          // A ledger row must explicitly describe a withdrawal; a separate
-          // withdrawals array may also identify a request by its payout details.
           const isWithdrawal =
             type === 'withdrawal' ||
             text.includes('withdraw') ||
             (!fromLedger && hasWithdrawalRequestReference && hasPayoutDetails);
           if (!isWithdrawal) return;
-          const key = reference || [record.wallet_type || record.wallet || '', record.amount || '', record.timestamp || record.date || '', transaction].join('|');
-          if (seen.has(key)) return;
-          seen.add(key);
+
+          const key = reference || [
+            record.wallet_type || record.wallet || '',
+            record.amount || '',
+            record.timestamp || record.date || '',
+            transaction
+          ].join('|');
           const walletText = String(record.wallet_type || record.wallet || record.source || '').toLowerCase();
           const walletType = walletText.includes('referral') || reference.toUpperCase().startsWith('REF-')
             ? 'Referral'
             : 'Task';
           let status = String(record.status || '').trim();
-          // Keep the saved admin decision. Only an empty/processing status is
-          // presented as Pending; "reserved" must never overwrite Approved/Rejected.
-          if (!status || status.toLowerCase() === 'processing') {
-            status = 'Pending';
-          }
-          records.push({
+          if (!status || status.toLowerCase() === 'processing') status = 'Pending';
+
+          const candidate = {
             ...record,
             reference,
             wallet_type: record.wallet_type || walletType,
             amount: Math.abs(Number(record.amount) || 0),
             status,
             _from_ledger: fromLedger
-          });
+          };
+
+          const existing = recordsByKey.get(key);
+          if (!existing) {
+            recordsByKey.set(key, candidate);
+            return;
+          }
+
+          // Both history screens share this merged record. Prefer a saved final
+          // admin decision over a stale Pending copy from the other data array.
+          const isFinalStatus = value =>
+            /^(approved|rejected|paid|completed|failed)$/i.test(String(value || '').trim());
+          const existingIsFinal = isFinalStatus(existing.status);
+          const candidateIsFinal = isFinalStatus(candidate.status);
+          if (candidateIsFinal && !existingIsFinal) {
+            recordsByKey.set(key, { ...existing, ...candidate });
+          } else if (candidateIsFinal && existingIsFinal) {
+            recordsByKey.set(key, { ...existing, ...candidate });
+          } else if (!existingIsFinal && !candidateIsFinal) {
+            recordsByKey.set(key, { ...existing, ...candidate });
+          }
         };
 
         (Array.isArray(this.state.withdrawals) ? this.state.withdrawals : []).forEach(record => addRecord(record, false));
         (Array.isArray(this.state.transactions) ? this.state.transactions : []).forEach(record => addRecord(record, true));
 
+        const records = Array.from(recordsByKey.values());
         return records.sort((a, b) => {
           const getTime = record => {
             const raw = record.timestamp || record.created_at || record.createdAt ||
