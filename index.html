@@ -477,7 +477,7 @@
           </div>
           <div>
             <label for="withdrawAccountNumberInput" class="block text-xs font-medium text-gray-300 mb-1.5">Account Number</label>
-            <input id="withdrawAccountNumberInput" type="text" required inputmode="numeric" autocomplete="off" placeholder="Enter account number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+            <input id="withdrawAccountNumberInput" type="text" required inputmode="numeric" autocomplete="off" minlength="10" maxlength="10" pattern="[0-9]{10}" placeholder="Enter 10-digit account number" title="Enter exactly 10 digits" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label for="withdrawAccountNameInput" class="block text-xs font-medium text-gray-300 mb-1.5">Account Name</label>
@@ -2368,6 +2368,12 @@
         if (!bankName || !accountNumber || !accountName) {
           BOT_BRIDGE.haptic('warning');
           this.showToast('Enter your bank name, account number and account name.', 'warning');
+          return;
+        }
+
+        if (!/^\\d{10}$/.test(accountNumber)) {
+          BOT_BRIDGE.haptic('warning');
+          this.showToast('Account number must contain exactly 10 digits.', 'warning');
           return;
         }
 
