@@ -2781,10 +2781,8 @@
         btn.textContent = 'Claiming Bonus...';
 
         try {
-          // Require all five reward adverts before requesting the bonus credit.
-          const adsReady = await this.ensureAdSession('daily_bonus');
-          if (!adsReady) return;
-
+          // Daily bonus is claimed directly through ma_claim_bonus.
+          // Do not call ma_ad_start or ma_ad_status from this button.
           const result = await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.CLAIM_BONUS,
             {},
