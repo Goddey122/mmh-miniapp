@@ -2371,7 +2371,7 @@
           return;
         }
 
-        if (!/^\\d{10}$/.test(accountNumber)) {
+        if (!/^\d{10}$/.test(accountNumber)) {
           BOT_BRIDGE.haptic('warning');
           this.showToast('Account number must contain exactly 10 digits.', 'warning');
           return;
