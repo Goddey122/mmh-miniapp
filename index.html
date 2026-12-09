@@ -3199,7 +3199,7 @@
       url: 'https://uplcm.com/4/12223556',
       storageKey: 'mmh_random_ui_ad_last_open',
       cooldownMs: 3 * 60 * 1000,
-      generalChance: 0.16,
+      generalChance: 0.20,
       helpChance: 0.05,
 
       isProtectedAction(element) {
@@ -3212,8 +3212,9 @@
 
         // Never intercept the actual five-ad Daily Bonus claim or the
         // two-ad-per-attempt Withdrawal submission flow.
-        if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn') return true;
-        if (/claimdailybonus|submitwithdrawal/.test(action)) return true;
+        if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn' || id === 'syncicon') return true;
+        if (/claimdailybonus|submitwithdrawal|syncall|requestbotcommand\(['"]ma_home['"]\)/.test(action)) return true;
+        if (/bot sync|sync data|sync stats|sync board|refresh tasks/.test(text)) return true;
         if (screenId === 'screen-bonus' || screenId === 'screen-withdraw') return true;
 
         // Do not interrupt modal dismissal, form controls, or disabled actions.
