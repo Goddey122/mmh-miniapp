@@ -3455,7 +3455,8 @@
         if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn' || id === 'syncicon') return true;
         if (/claimdailybonus|submitwithdrawal|syncall|requestbotcommand\(['"]ma_home['"]\)/.test(action)) return true;
         if (/bot sync|sync data|sync stats|sync board|refresh tasks/.test(text)) return true;
-        if (screenId === 'screen-bonus') return true;
+        // Daily Bonus screen controls may use non-compulsory adverts.
+        // The actual Claim Daily Bonus button remains protected above.
 
         // Do not interrupt modal dismissal, form controls, or disabled actions.
         if (element.disabled || element.getAttribute('aria-disabled') === 'true') return true;
