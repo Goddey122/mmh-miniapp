@@ -1658,7 +1658,7 @@
             <div role="dialog" aria-modal="true" aria-labelledby="adCompletionTitle"
               class="rounded-2xl border border-emerald-400/40 bg-gray-900/95 px-3.5 py-3 text-center text-white shadow-xl backdrop-blur">
               <h3 id="adCompletionTitle" class="mb-1 text-sm font-bold">Ad Completion Required</h3>
-              <p class="text-xs leading-relaxed text-gray-200">Watch/View the advert completely before continuing.</p>
+              <p class="text-xs leading-relaxed text-gray-200">An advert is required to continue. Tap Got it to receive your advert in your Telegram bot chat.</p>
               <button type="button" id="adCompletionModalClose"
                 class="mt-2 rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-gray-950 active:scale-[0.98]">
                 Got it
@@ -2563,24 +2563,17 @@
           return true;
         }
 
-        // Only show the original completion warning after the user has
-        // returned from an advert and TBC still reports the session incomplete.
-        // It is deliberately not shown on the first advert launch.
+        // Always show the required-ad notice before starting or resuming an
+        // unfinished compulsory reward-ad session. Got it is the user's
+        // confirmation to send the advert to their Telegram bot chat.
         try {
-          const returnedKey = 'mmh_reward_ad_returned_' + purpose;
-          if (localStorage.getItem(returnedKey) === '1') {
-            localStorage.removeItem(returnedKey);
-            await this.showAdCompletionModal();
-            this.showToast('Tap Got it to request another advert in your Telegram bot chat.', 'warning');
-          }
+          localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
+          await this.showAdCompletionModal();
         } catch (modalError) {
-          console.warn('Advert completion notice could not be displayed:', modalError);
+          console.warn('Advert-required notice could not be displayed:', modalError);
         }
 
-        // Start/resume the compulsory reward advert immediately.
-        // Do not pause the user's button action behind an extra confirmation
-        // popup; TBC should issue the advert as soon as this gate is reached.
-        this.showToast('Preparing your compulsory advert...', 'warning');
+        // After Got it, start/resume the compulsory reward advert.
 
         // TBC owns the 15-minute unfinished-session expiry and advert verification.
         let started;
