@@ -1860,9 +1860,6 @@
                 </svg>
               </div>
               <h3 class="text-sm font-bold text-white">No Tasks Available</h3>
-              <p class="text-xs text-gray-400 max-w-xs mx-auto">
-                Dynamic tasks from <code class="text-emerald-400">mmh_platform_settings</code> and <code class="text-emerald-400">ma_tasks</code> will appear here once synced.
-              </p>
             </div>
           `;
           return;
@@ -2412,8 +2409,8 @@
         const withdrawalRecords = this.getWithdrawalRecords();
         if (!withdrawalRecords.length) {
           histBox.innerHTML = `
-            <div class="text-center py-5 text-xs text-gray-500">
-              No withdrawal requests recorded yet.
+            <div class="text-center py-5 text-sm font-semibold text-white">
+              No Withdrawals Available
             </div>
           `;
         } else {
@@ -3188,12 +3185,10 @@
           : this.getSortedTransactionHistory().filter(tx => list.includes(tx));
 
         if (!sortedList.length) {
+          const isWithdrawalFilter = filter === 'withdrawal';
           container.innerHTML = `
-            <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-8 text-center space-y-2">
-              <h3 class="text-sm font-bold text-white">No Ledger Entries Found</h3>
-              <p class="text-xs text-gray-400">
-                Genuine task rewards, referral commissions, daily bonuses, and withdrawals from your bot account will display here.
-              </p>
+            <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-8 text-center">
+              <h3 class="text-sm font-bold text-white">${isWithdrawalFilter ? 'No Withdrawals Available' : 'No Ledger Entries Found'}</h3>
             </div>
           `;
           return;
