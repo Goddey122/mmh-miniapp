@@ -2166,10 +2166,10 @@
         const records = Array.from(recordsByKey.values());
         return records.sort((a, b) => {
           const getTime = record => {
-            const raw = record.timestamp || record.created_at || record.createdAt ||
-              record.date_time || record.datetime ||
-              (record.date && record.time ? String(record.date) + ' ' + String(record.time) : null) ||
-              record.date || '';
+            const raw = record.date && record.time
+              ? String(record.date) + ' ' + String(record.time)
+              : (record.timestamp || record.created_at || record.createdAt ||
+                record.date_time || record.datetime || record.date || '');
             const parsed = this.parseHistoryTimestamp(raw);
             return Number.isFinite(parsed) ? parsed : 0;
           };
@@ -2207,10 +2207,12 @@
       },
 
       formatWithdrawalDateTime(record) {
+        // Explicit date/time fields are saved as Nigerian wall-clock time.
+        if (record.date && record.time) {
+          return String(record.date) + ' ' + String(record.time) + ' WAT';
+        }
         const raw = record.timestamp || record.created_at || record.createdAt ||
-          record.date_time || record.datetime ||
-          (record.date && record.time ? String(record.date) + ' ' + String(record.time) : null) ||
-          record.date || record.time || '';
+          record.date_time || record.datetime || record.date || record.time || '';
         const timestampMs = this.parseHistoryTimestamp(raw);
         if (Number.isFinite(timestampMs) && timestampMs > 0) {
           return new Intl.DateTimeFormat('en-GB', {
@@ -2224,7 +2226,7 @@
             hourCycle: 'h23'
           }).format(new Date(timestampMs)).replace(' at ', ', ') + ' WAT';
         }
-        return [record.date, record.time].filter(Boolean).join(' ');
+        return '';
       },
 
       buildWithdrawalCardHTML(record) {
@@ -2883,17 +2885,8 @@
       getSortedTransactionHistory() {
         const toMilliseconds = (value) => {
           if (value === null || value === undefined || value === '') return 0;
-          const raw = String(value).trim();
-          if (!raw) return 0;
-
-          const numeric = Number(raw);
-          if (Number.isFinite(numeric)) {
-            if (numeric <= 0) return 0;
-            return numeric < 1000000000000 ? numeric * 1000 : numeric;
-          }
-
-          const parsed = Date.parse(raw);
-          return Number.isFinite(parsed) ? parsed : 0;
+          const parsed = this.parseHistoryTimestamp(value);
+          return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
         };
 
         const getLedgerTime = (tx) => {
@@ -3107,21 +3100,14 @@
             source.includes('task') ? 'Task Wallet' : 'Wallet');
         const reference = tx.reference || tx.ref || tx.request_reference || '';
         const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
-        const isDailyBonus = type === 'bonus' ||
-          transaction.includes('bonus') ||
-          source.includes('bonus') ||
-          String(tx.description || '').toLowerCase().includes('bonus');
         let dateTime = '';
 
-        // Daily Bonus date/time fields are already saved as Nigerian wall-clock time.
-        // Display those directly instead of converting the Unix timestamp again.
-        if (isDailyBonus && tx.date && tx.time) {
+        // Use saved Nigerian date/time for every transaction category.
+        if (tx.date && tx.time) {
           dateTime = String(tx.date) + ' ' + String(tx.time) + ' WAT';
         } else {
           const rawTimestamp = tx.timestamp || tx.created_at || tx.createdAt ||
-            tx.date_time || tx.datetime ||
-            (tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null) ||
-            tx.date || tx.time || '';
+            tx.date_time || tx.datetime || tx.date || tx.time || '';
           const timestampMs = this.parseHistoryTimestamp(rawTimestamp);
 
           if (Number.isFinite(timestampMs) && timestampMs > 0) {
