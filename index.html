@@ -996,6 +996,7 @@
         WITHDRAW: 'ma_withdraw',
         AD_START: 'ma_ad_start',
         AD_STATUS: 'ma_ad_status',
+        RANDOM_AD: 'ma_random_ad',
         VIEW_TASK1_EXAMPLE: 'ma_view_task1_example'
       }
     };
@@ -3196,7 +3197,6 @@
     // Occasional direct advert for eligible interface actions. This layer is
     // separate from the protected Daily Bonus and Withdrawal reward-ad flows.
     const MMH_RANDOM_AD = {
-      url: 'https://uplcm.com/4/12223556',
       storageKey: 'mmh_random_ui_ad_last_open',
       cooldownMs: 80 * 1000,
       generalChance: 0.20,
@@ -3234,7 +3234,7 @@
           /support|official telegram channel|openmmhsupport|openmmhchannel/.test(text + ' ' + action);
       },
 
-      handleClick(event) {
+      async handleClick(event) {
         const element = event.target && event.target.closest
           ? event.target.closest('button, a, [role="button"], [data-action]')
           : null;
@@ -3252,8 +3252,8 @@
         const chance = this.isHelpAction(element) ? this.helpChance : this.generalChance;
         if (Math.random() >= chance) return;
 
-        // The selected tap opens the advert directly. The original action is
-        // paused; the user can tap again after returning to continue normally.
+        // Pause the selected action while the direct TBC advert is requested.
+        // The user can tap again after returning to continue normally.
         event.preventDefault();
         event.stopPropagation();
         if (typeof event.stopImmediatePropagation === 'function') {
@@ -3265,7 +3265,33 @@
         } catch (storageError) {}
 
         BOT_BRIDGE.haptic('light');
-        BOT_BRIDGE.openExternalLink(this.url);
+
+        try {
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.RANDOM_AD
+          );
+
+          if (
+            !result ||
+            result.ok !== true ||
+            typeof result.url !== 'string' ||
+            !result.url.trim()
+          ) {
+            throw new Error(
+              result?.error || 'No advert is currently available.'
+            );
+          }
+
+          const advertUrl = new URL(result.url.trim());
+
+          if (advertUrl.protocol !== 'https:') {
+            throw new Error('The advert URL is not secure.');
+          }
+
+          BOT_BRIDGE.openExternalLink(advertUrl.toString());
+        } catch (error) {
+          console.error('MAKE MONEY HUB random TBC advert failed:', error);
+        }
       },
 
       init() {
