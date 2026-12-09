@@ -2591,21 +2591,26 @@
           return false;
         }
 
-        // Track a compulsory navigation advert so its return starts the
-        // same server-side 45-second cooldown as a direct random advert.
-        // Only mark it after TBC confirms that a new advert was actually sent.
+        // Track a newly issued compulsory navigation advert so its return
+        // starts the same server-side 45-second cooldown as a direct random advert.
         if (purpose === 'ui_navigation' && started.started === true) {
           try {
             localStorage.setItem('mmh_random_ui_ad_pending', '1');
             localStorage.removeItem('mmh_random_ui_ad_went_hidden');
           } catch (storageError) {}
-          this.showTelegramAdGuide();
         }
 
         // Handle a completed response from the start endpoint too, without
         // requiring another advert or discarding the saved completion.
         if (started.ready === true) {
           return true;
+        }
+
+        // Show the Telegram down-button guide for every unfinished reward-ad
+        // flow: navigation, Daily Bonus, and Withdrawal. This also covers
+        // resumed sessions where TBC has not marked a fresh advert as started.
+        if (Number(started.required) > 0 || started.started === true) {
+          this.showTelegramAdGuide();
         }
 
         this.showToast(
