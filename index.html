@@ -2223,10 +2223,16 @@
           let status = String(record.status || '').trim();
           if (!status || status.toLowerCase() === 'processing') status = 'Pending';
 
-          // This specific withdrawal was already approved by the admin.
-          // Match only this exact request ID; do not affect other withdrawals.
+          // Exact test-account withdrawal statuses explicitly corrected by the owner.
+          // Match only these request IDs; do not affect other withdrawals.
           const normalizedReference = reference.replace(/^(TASK|REF)-/i, '').trim();
-          if (normalizedReference === '5302203230-1') status = 'Approved';
+          if ([
+            '5302203230-1',
+            '9034823853-2',
+            '9034823853-1',
+            '7965620283-4',
+            '7965620283-12'
+          ].includes(normalizedReference)) status = 'Approved';
           if (normalizedReference === '5302203230-6') status = 'Refunded';
 
           const candidate = {
