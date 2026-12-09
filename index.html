@@ -3532,7 +3532,7 @@
           // Never leave the user's button blocked if the random-ad webhook
           // stalls. A late response is ignored after this timeout wins.
           let randomAdTimeout;
-          const result = await Promise.race([
+          const rawResult = await Promise.race([
             BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.RANDOM_AD),
             new Promise((resolve, reject) => {
               randomAdTimeout = setTimeout(
@@ -3542,6 +3542,22 @@
             })
           ]).finally(() => clearTimeout(randomAdTimeout));
 
+          // The Cloudflare/TBC route can return the command payload directly
+          // or inside a standard response wrapper. Unwrap it before validating.
+          let result = rawResult;
+          for (let depth = 0; depth < 6; depth++) {
+            if (typeof result === 'string') {
+              try { result = JSON.parse(result); } catch (e) { break; }
+            }
+            if (!result || typeof result !== 'object' || Array.isArray(result)) break;
+            const nested = result.data || result.result || result.body || result.response;
+            if (nested && (typeof nested === 'object' || typeof nested === 'string')) {
+              result = nested;
+            } else {
+              break;
+            }
+          }
+
           if (
             !result ||
             result.ok !== true ||
@@ -3549,7 +3565,7 @@
             !result.url.trim()
           ) {
             throw new Error(
-              result?.error || 'No advert is currently available.'
+              result?.error || rawResult?.error || 'The bot did not return a usable advert link.'
             );
           }
 
@@ -3569,6 +3585,10 @@
           BOT_BRIDGE.openExternalLink(advertUrl.toString());
         } catch (error) {
           console.error('MAKE MONEY HUB random TBC advert failed:', error);
+          this.showToast(
+            'Advert could not be opened: ' + (error?.message || 'Please try again.'),
+            'warning'
+          );
           // If no usable advert was returned, do not leave the button dead.
           // Replay its normal action; synthetic clicks bypass this ad handler.
           if (element.isConnected && !element.disabled) {
