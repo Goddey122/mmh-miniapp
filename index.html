@@ -3210,6 +3210,9 @@
         const screen = element.closest('.screen-view');
         const screenId = screen ? String(screen.id || '').toLowerCase() : '';
 
+        // Let task Open Link and View Example actions run normally without a random advert.
+        if (text === 'open link' || text === 'view example' || /viewtask1proofexample/.test(action)) return true;
+
         // Never intercept the actual five-ad Daily Bonus claim or the
         // two-ad-per-attempt Withdrawal submission flow.
         if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn' || id === 'syncicon') return true;
