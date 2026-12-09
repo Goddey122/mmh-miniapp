@@ -3300,6 +3300,9 @@
       },
 
       async handleClick(event) {
+        // Ignore synthetic replay clicks so a failed advert request can safely
+        // let the user's original button action continue without looping.
+        if (!event.isTrusted) return;
         const element = event.target && event.target.closest
           ? event.target.closest('button, a, [role="button"], [data-action]')
           : null;
@@ -3358,6 +3361,11 @@
           BOT_BRIDGE.openExternalLink(advertUrl.toString());
         } catch (error) {
           console.error('MAKE MONEY HUB random TBC advert failed:', error);
+          // If no usable advert was returned, do not leave the button dead.
+          // Replay its normal action; synthetic clicks bypass this ad handler.
+          if (element.isConnected && !element.disabled) {
+            element.click();
+          }
         }
       },
 
