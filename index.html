@@ -2408,8 +2408,9 @@
       },
 
       async ensureAdSession(purpose) {
-        // Check the saved TBC session first. Never hide a status error,
-        // because doing so can make a completed session look like no session.
+        // TEMPORARY DAILY BONUS DIAGNOSTIC:
+        // Read the saved TBC session and display its exact response.
+        // Do not start/reset an advert session during this diagnostic check.
         let status;
 
         try {
@@ -2419,60 +2420,36 @@
             { allowSendDataFallback: false }
           );
         } catch (statusError) {
-          throw new Error(
-            'Could not read advert verification status: ' +
-            (statusError?.message || String(statusError))
-          );
+          const message = 'AD STATUS REQUEST ERROR: ' +
+            (statusError?.message || String(statusError));
+          this.showToast(message, 'warning');
+          BOT_BRIDGE.haptic('warning');
+          return false;
         }
 
         if (!status || status.ok !== true) {
-          throw new Error(
-            status?.error ||
-            'The advert status command did not confirm its response.'
-          );
+          const message = 'AD STATUS RESPONSE ERROR: ' +
+            (status?.error || JSON.stringify(status || 'No response'));
+          this.showToast(message, 'warning');
+          BOT_BRIDGE.haptic('warning');
+          return false;
         }
 
-        // A completed TBC session is ready for the protected action.
-        if (status.ready === true) {
-          return true;
-        }
+        const diagnostic = status.diagnostic || {};
+        const details = [
+          'AD STATUS: ' + (diagnostic.reason || status.ready_reason || 'NO_REASON_RETURNED'),
+          'Purpose: ' + (status.purpose || 'empty'),
+          'Expected: ' + (status.expected_purpose || purpose),
+          'Status: ' + (status.status || 'empty'),
+          'Ads: ' + String(status.completed ?? 0) + '/' + String(status.required ?? 0),
+          'Expiry key: ' + (diagnostic.expiry_source || 'unknown'),
+          'Ready: ' + String(status.ready === true)
+        ].join(' | ');
 
-        const started = await BOT_BRIDGE.callBot(
-          API_CONFIG.COMMANDS.AD_START,
-          { purpose },
-          { allowSendDataFallback: false }
-        );
+        this.showToast(details, status.ready === true ? 'success' : 'warning');
+        BOT_BRIDGE.haptic(status.ready === true ? 'success' : 'warning');
 
-        if (!started || started.ok !== true) {
-          throw new Error(
-            started?.error ||
-            started?.message ||
-            'The advert session could not be started.'
-          );
-        }
-
-        if (started.ready === true) {
-          return true;
-        }
-
-        const remaining = Number(
-          started.ads_remaining ??
-          (Number(started.ads_total || started.required || 0) -
-           Number(started.ads_completed || started.completed || 0))
-        );
-
-        const instruction = purpose === 'daily_bonus'
-          ? 'Complete the 5 required reward adverts in your Telegram bot chat.'
-          : 'Complete the required 2 or 3 reward adverts in your Telegram bot chat.';
-
-        this.showToast(
-          started.message ||
-          (instruction + (remaining > 0 ? ' ' + remaining + ' advert(s) remaining.' : '') +
-           ' Then return here and tap the button again.'),
-          'warning'
-        );
-
-        BOT_BRIDGE.haptic('warning');
+        // Diagnostic mode: do not start adverts or proceed to claim.
         return false;
       },
 
