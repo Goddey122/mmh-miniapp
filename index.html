@@ -1602,7 +1602,23 @@
         return `₦${formatted}`;
       },
 
-      navigate(screenName) {
+      async navigate(screenName) {
+        const gatedScreens = ['tasks', 'referrals', 'leaderboard', 'about'];
+
+        // Require one TBC-verified reward advert before opening these sections.
+        // The gate uses its own purpose and does not replace Daily Bonus or
+        // Withdrawal advert sessions.
+        if (gatedScreens.includes(screenName)) {
+          if (this.state.navigationAdGatePending) return;
+          this.state.navigationAdGatePending = true;
+          try {
+            const adsReady = await this.ensureAdSession('navigation');
+            if (!adsReady) return;
+          } finally {
+            this.state.navigationAdGatePending = false;
+          }
+        }
+
         BOT_BRIDGE.haptic('light');
         this.state.activeScreen = screenName;
 
@@ -3212,6 +3228,10 @@
 
         // Let task Open Link and View Example actions run normally without a random advert.
         if (text === 'open link' || text === 'view example' || /viewtask1proofexample/.test(action)) return true;
+
+        // These four destinations use the compulsory verified-ad gate instead
+        // of the separate random direct-ad layer.
+        if (/app\\.navigate\\(['"](?:tasks|referrals|leaderboard|about)['"]\\)/.test(action)) return true;
 
         // Never intercept the actual five-ad Daily Bonus claim or the
         // two-ad-per-attempt Withdrawal submission flow.
