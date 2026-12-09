@@ -3251,6 +3251,32 @@
       cooldownMs: 45 * 1000,
       generalChance: 1.0,
       helpChance: 1.0,
+      requestPending: false,
+
+      showLoadingNotice() {
+        this.hideLoadingNotice();
+        const notice = document.createElement('div');
+        notice.id = 'mmhRandomAdLoadingNotice';
+        notice.setAttribute('role', 'status');
+        notice.setAttribute('aria-live', 'polite');
+        notice.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[110] pointer-events-none max-w-[calc(100vw-32px)]';
+        const panel = document.createElement('div');
+        panel.className = 'flex items-center gap-3 rounded-2xl border border-white/10 bg-gray-900/95 px-4 py-3 text-xs font-semibold text-white shadow-2xl';
+        const spinner = document.createElement('span');
+        spinner.className = 'h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white animate-spin';
+        spinner.setAttribute('aria-hidden', 'true');
+        const message = document.createElement('span');
+        message.textContent = 'Please wait… Loading advert. This may take up to 8 seconds.';
+        panel.appendChild(spinner);
+        panel.appendChild(message);
+        notice.appendChild(panel);
+        document.body.appendChild(notice);
+      },
+
+      hideLoadingNotice() {
+        const notice = document.getElementById('mmhRandomAdLoadingNotice');
+        if (notice) notice.remove();
+      },
 
       // Direct random adverts do not expose a provider completion callback.
       // Start the cooldown when the user returns to the Mini App after opening one.
@@ -3315,6 +3341,16 @@
           : null;
         if (!element || this.isProtectedAction(element)) return;
 
+        // Prevent rapid repeat taps from launching overlapping advert requests.
+        if (this.requestPending) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === 'function') {
+            event.stopImmediatePropagation();
+          }
+          return;
+        }
+
         // If the advert opened but Telegram did not report a background/return
         // event, the user's next real tap proves they are back in the Mini App.
         // Record the return and let this tap reach its normal button handler.
@@ -3347,6 +3383,8 @@
         }
 
         BOT_BRIDGE.haptic('light');
+        this.requestPending = true;
+        this.showLoadingNotice();
 
         try {
           // Never leave the user's button blocked if the random-ad webhook
@@ -3393,6 +3431,9 @@
           if (element.isConnected && !element.disabled) {
             element.click();
           }
+        } finally {
+          this.requestPending = false;
+          this.hideLoadingNotice();
         }
       },
 
