@@ -2379,7 +2379,6 @@
               : 'bg-gray-700 text-gray-300';
         const amount = Math.abs(Number(record.amount) || 0);
         const dateTime = this.formatWithdrawalDateTime(record);
-        const reference = record.reference || record.ref || record.request_reference || record.request_id || '';
         return `
           <div class="px-3 py-2.5 rounded-xl bg-gray-900/90 border border-gray-800/90">
             <div class="flex items-center justify-between gap-2">
