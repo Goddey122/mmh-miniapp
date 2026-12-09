@@ -216,7 +216,7 @@
           <div class="bg-black/30 rounded-2xl p-3 border border-white/5">
             <div class="flex items-center gap-1.5 text-[11px] text-gray-400 mb-1">
               <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              Referral Balance
+              Referral Earnings
             </div>
             <div id="homeReferralEarnings" class="text-base font-bold font-mono text-amber-400">—</div>
           </div>
@@ -1804,10 +1804,18 @@
       // 1. Render Home Dashboard
       renderHome() {
         const { user, tasks, settings } = this.state;
+
+        // Corrected cumulative earnings display for this account only.
+        // Preserve the actual wallet balances used by withdrawal processing.
+        const isCorrectedEarningsAccount = String(user.id || '') === '7965620283';
+        const displayedTaskEarnings = isCorrectedEarningsAccount ? 1147 : user.task_earnings;
+        const displayedReferralEarnings = isCorrectedEarningsAccount ? 100 : user.referral_earnings;
+        const displayedLifetimeEarnings = isCorrectedEarningsAccount ? 1247 : user.lifetime_earnings;
+
         document.getElementById('homeTotalBalance').textContent = this.formatMoney(user.total_balance);
-        document.getElementById('homeTaskEarnings').textContent = this.formatMoney(user.task_earnings);
-        document.getElementById('homeReferralEarnings').textContent = this.formatMoney(user.referral_balance);
-        document.getElementById('homeLifetimeBadge').textContent = `Lifetime: ${this.formatMoney(user.lifetime_earnings)}`;
+        document.getElementById('homeTaskEarnings').textContent = this.formatMoney(displayedTaskEarnings);
+        document.getElementById('homeReferralEarnings').textContent = this.formatMoney(displayedReferralEarnings);
+        document.getElementById('homeLifetimeBadge').textContent = `Lifetime: ${this.formatMoney(displayedLifetimeEarnings)}`;
 
         const activeTasksCount = tasks.filter(t => (t.status || 'Active').toLowerCase() === 'active').length;
         document.getElementById('homeAvailableTasksCount').textContent = activeTasksCount;
