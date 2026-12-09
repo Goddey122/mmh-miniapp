@@ -2432,22 +2432,10 @@
           );
         }
 
-        // TEMPORARY DIAGNOSTIC: show the exact TBC status response and do not
-        // start/reset an advert session while investigating the completed-session mismatch.
-        const statusDebug = {
-          top_level: status,
-          nested_result: status.result ?? status.data ?? status.response ?? null
-        };
-        const statusText = JSON.stringify(statusDebug);
-        this.showToast(
-          status.ready === true
-            ? 'Advert verification is ready.'
-            : 'AD STATUS DEBUG: ' + statusText.slice(0, 420),
-          status.ready === true ? 'success' : 'warning'
-        );
-        if (status.ready === true) return true;
-        BOT_BRIDGE.haptic('warning');
-        return false;
+        // A completed TBC session is ready for the protected action.
+        if (status.ready === true) {
+          return true;
+        }
 
         const started = await BOT_BRIDGE.callBot(
           API_CONFIG.COMMANDS.AD_START,
