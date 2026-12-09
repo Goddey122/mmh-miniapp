@@ -2177,12 +2177,28 @@
         const records = Array.from(recordsByKey.values());
         return records.sort((a, b) => {
           const getTime = record => {
-            const raw = record.date && record.time
-              ? String(record.date) + ' ' + String(record.time)
-              : (record.timestamp || record.created_at || record.createdAt ||
-                record.date_time || record.datetime || record.date || '');
-            const parsed = this.parseHistoryTimestamp(raw);
-            return Number.isFinite(parsed) ? parsed : 0;
+            // Ledger timestamps are the authoritative creation time. Some
+            // gateway records already include a time inside "date" and also
+            // provide a separate "time" field; concatenating both creates an
+            // invalid date string and previously made every record sort as 0.
+            const candidates = [
+              record.timestamp,
+              record.created_at,
+              record.createdAt,
+              record.date_time,
+              record.datetime,
+              record.date && record.time
+                ? String(record.date) + ' ' + String(record.time)
+                : null,
+              record.date,
+              record.time
+            ];
+
+            for (const candidate of candidates) {
+              const parsed = this.parseHistoryTimestamp(candidate);
+              if (Number.isFinite(parsed)) return parsed;
+            }
+            return 0;
           };
           return getTime(b) - getTime(a);
         });
