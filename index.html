@@ -2408,48 +2408,97 @@
       },
 
       async ensureAdSession(purpose) {
-        // TEMPORARY DAILY BONUS DIAGNOSTIC:
-        // Read the saved TBC session and display its exact response.
-        // Do not start/reset an advert session during this diagnostic check.
-        let status;
+        // Read the saved TBC session first. Completed sessions remain valid
+        // until the protected action succeeds; do not restart their adverts.
+        const unwrapResponse = (value) => {
+          let current = value;
+          for (let depth = 0; depth < 5; depth++) {
+            if (typeof current === 'string') {
+              try { current = JSON.parse(current); } catch (e) { break; }
+            }
+            if (!current || typeof current !== 'object' || Array.isArray(current)) break;
+            const nested = current.data || current.result || current.body || current.response;
+            if (nested && typeof nested === 'object') current = nested;
+            else break;
+          }
+          return current;
+        };
 
+        let status;
         try {
-          status = await BOT_BRIDGE.callBot(
+          status = unwrapResponse(await BOT_BRIDGE.callBot(
             API_CONFIG.COMMANDS.AD_STATUS,
             { purpose },
             { allowSendDataFallback: false }
-          );
+          ));
         } catch (statusError) {
-          const message = 'AD STATUS REQUEST ERROR: ' +
-            (statusError?.message || String(statusError));
-          this.showToast(message, 'warning');
-          BOT_BRIDGE.haptic('warning');
+          this.showToast(
+            'Unable to check advert progress: ' +
+              (statusError?.message || String(statusError)),
+            'error'
+          );
+          BOT_BRIDGE.haptic('error');
           return false;
         }
 
-        if (!status || status.ok !== true) {
-          const message = 'AD STATUS RESPONSE ERROR: ' +
-            (status?.error || JSON.stringify(status || 'No response'));
-          this.showToast(message, 'warning');
-          BOT_BRIDGE.haptic('warning');
+        if (!status || status.ok === false) {
+          this.showToast(
+            status?.error || 'The bot did not return your advert-session status.',
+            'error'
+          );
+          BOT_BRIDGE.haptic('error');
           return false;
         }
 
-        const diagnostic = status.diagnostic || {};
-        const details = [
-          'AD STATUS: ' + (diagnostic.reason || status.ready_reason || 'NO_REASON_RETURNED'),
-          'Purpose: ' + (status.purpose || 'empty'),
-          'Expected: ' + (status.expected_purpose || purpose),
-          'Status: ' + (status.status || 'empty'),
-          'Ads: ' + String(status.completed ?? 0) + '/' + String(status.required ?? 0),
-          'Expiry key: ' + (diagnostic.expiry_source || 'unknown'),
-          'Ready: ' + String(status.ready === true)
-        ].join(' | ');
+        // This is the critical completed-session check. A completed session
+        // must unlock the action even if its original 15-minute expiry passed.
+        if (status.ready === true) {
+          return true;
+        }
 
-        this.showToast(details, status.ready === true ? 'success' : 'warning');
-        BOT_BRIDGE.haptic(status.ready === true ? 'success' : 'warning');
+        // Only unfinished/missing sessions reach this point. Ask TBC to
+        // resume or create the appropriate session; TBC owns the 15-minute
+        // unfinished-session expiry and advert verification.
+        let started;
+        try {
+          started = unwrapResponse(await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.AD_START,
+            { purpose },
+            { allowSendDataFallback: false }
+          ));
+        } catch (startError) {
+          this.showToast(
+            'Unable to start or resume reward adverts: ' +
+              (startError?.message || String(startError)),
+            'error'
+          );
+          BOT_BRIDGE.haptic('error');
+          return false;
+        }
 
-        // Diagnostic mode: do not start adverts or proceed to claim.
+        if (!started || started.ok === false) {
+          this.showToast(
+            started?.error || 'The bot could not start or resume your reward-ad session.',
+            'error'
+          );
+          BOT_BRIDGE.haptic('error');
+          return false;
+        }
+
+        // Handle a completed response from the start endpoint too, without
+        // requiring another advert or discarding the saved completion.
+        if (started.ready === true) {
+          return true;
+        }
+
+        this.showToast(
+          started.message ||
+            (Number(started.required) > 0
+              ? 'Continue the reward adverts in your Telegram bot chat, then return here.'
+              : 'Your reward-ad session is being prepared in your Telegram bot chat.'),
+          'warning'
+        );
+        BOT_BRIDGE.haptic('warning');
         return false;
       },
 
