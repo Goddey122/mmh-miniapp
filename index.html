@@ -3396,7 +3396,7 @@
         window.addEventListener('pageshow', () => this.markAdvertReturned());
         window.addEventListener('focus', () => this.markAdvertReturned());
 
-        document.addEventListener('click', event => this.handleClick(event), true);
+        // Temporarily disabled: restore normal Mini App button taps while random-ad interception is debugged.
       }
     };
     document.addEventListener('DOMContentLoaded', () => {
