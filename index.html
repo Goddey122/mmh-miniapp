@@ -1603,7 +1603,7 @@
       },
 
       async navigate(screenName) {
-        const gatedScreens = ['tasks', 'referrals', 'leaderboard', 'about'];
+        const gatedScreens = ['tasks', 'referrals', 'leaderboard', 'about', 'withdraw'];
 
         // Require one TBC-verified reward advert before opening these sections.
         // The gate uses its own purpose and does not replace Daily Bonus or
@@ -3231,7 +3231,7 @@
 
         // These four destinations use the compulsory verified-ad gate instead
         // of the separate random direct-ad layer.
-        if (/app\\.navigate\\(['"](?:tasks|referrals|leaderboard|about)['"]\\)/.test(action)) return true;
+        if (/app\\.navigate\\(['"](?:tasks|referrals|leaderboard|about|withdraw)['"]\\)/.test(action)) return true;
 
         // Never intercept the actual five-ad Daily Bonus claim or the
         // two-ad-per-attempt Withdrawal submission flow.
