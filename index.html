@@ -3192,7 +3192,91 @@
       }
     };
 
+    // MMH_RANDOM_DIRECT_AD_LAYER
+    // Occasional direct advert for eligible interface actions. This layer is
+    // separate from the protected Daily Bonus and Withdrawal reward-ad flows.
+    const MMH_RANDOM_AD = {
+      url: 'https://uplcm.com/4/12223556',
+      storageKey: 'mmh_random_ui_ad_last_open',
+      cooldownMs: 3 * 60 * 1000,
+      generalChance: 0.16,
+      helpChance: 0.05,
+
+      isProtectedAction(element) {
+        if (!element) return true;
+        const id = String(element.id || '').toLowerCase();
+        const text = String(element.innerText || element.textContent || '').trim().toLowerCase();
+        const action = String(element.getAttribute('onclick') || '').toLowerCase();
+        const screen = element.closest('.screen-view');
+        const screenId = screen ? String(screen.id || '').toLowerCase() : '';
+
+        // Never intercept the actual five-ad Daily Bonus claim or the
+        // two-ad-per-attempt Withdrawal submission flow.
+        if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn') return true;
+        if (/claimdailybonus|submitwithdrawal/.test(action)) return true;
+        if (screenId === 'screen-bonus' && /claim|watch advert|watch ads/.test(text)) return true;
+        if (screenId === 'screen-withdraw' && /submit withdrawal|confirm withdrawal|request withdrawal/.test(text)) return true;
+
+        // Do not interrupt modal dismissal, form controls, or disabled actions.
+        if (element.disabled || element.getAttribute('aria-disabled') === 'true') return true;
+        if (element.closest('form') && (element.type === 'submit' || element.matches('[type="submit"]'))) return true;
+        if (element.matches('input, textarea, select, option, label')) return true;
+        if (element.closest('[data-no-random-ad="true"]')) return true;
+        return false;
+      },
+
+      isHelpAction(element) {
+        const screen = element.closest('.screen-view');
+        const screenId = screen ? String(screen.id || '').toLowerCase() : '';
+        const text = String(element.innerText || element.textContent || '').trim().toLowerCase();
+        const action = String(element.getAttribute('onclick') || '').toLowerCase();
+        return screenId === 'screen-about' ||
+          /support|official telegram channel|openmmhsupport|openmmhchannel/.test(text + ' ' + action);
+      },
+
+      handleClick(event) {
+        const element = event.target && event.target.closest
+          ? event.target.closest('button, a, [role="button"], [data-action]')
+          : null;
+        if (!element || this.isProtectedAction(element)) return;
+
+        // Navigation and category/filter controls are eligible, but ordinary
+        // taps usually pass through. Help/support links use a much lower rate.
+        let lastOpened = 0;
+        try {
+          lastOpened = Number(localStorage.getItem(this.storageKey) || 0);
+        } catch (storageError) {}
+        const now = Date.now();
+        if (lastOpened && now - lastOpened < this.cooldownMs) return;
+
+        const chance = this.isHelpAction(element) ? this.helpChance : this.generalChance;
+        if (Math.random() >= chance) return;
+
+        // The selected tap opens the advert directly. The original action is
+        // paused; the user can tap again after returning to continue normally.
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === 'function') {
+          event.stopImmediatePropagation();
+        }
+
+        try {
+          localStorage.setItem(this.storageKey, String(now));
+        } catch (storageError) {}
+
+        BOT_BRIDGE.haptic('light');
+        BOT_BRIDGE.openExternalLink(this.url);
+      },
+
+      init() {
+        if (this._installed) return;
+        this._installed = true;
+        document.addEventListener('click', event => this.handleClick(event), true);
+      }
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
+      MMH_RANDOM_AD.init();
       App.init().catch(error => {
         console.error('MAKE MONEY HUB Mini App initialization failed:', error);
         App.updateSyncBadge(false);
