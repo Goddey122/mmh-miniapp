@@ -2556,7 +2556,24 @@
         // This is the critical completed-session check. A completed session
         // must unlock the action even if its original 15-minute expiry passed.
         if (status.ready === true) {
+          try {
+            localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
+            localStorage.removeItem('mmh_reward_ad_pending_' + purpose);
+          } catch (storageError) {}
           return true;
+        }
+
+        // Only show the original completion warning after the user has
+        // returned from an advert and TBC still reports the session incomplete.
+        // It is deliberately not shown on the first advert launch.
+        try {
+          const returnedKey = 'mmh_reward_ad_returned_' + purpose;
+          if (localStorage.getItem(returnedKey) === '1') {
+            localStorage.removeItem(returnedKey);
+            await this.showAdCompletionModal();
+          }
+        } catch (modalError) {
+          console.warn('Advert completion notice could not be displayed:', modalError);
         }
 
         // Start/resume the compulsory reward advert immediately.
@@ -2591,8 +2608,16 @@
           return false;
         }
 
-        // Track a newly issued compulsory navigation advert so its return
-        // starts the same server-side 45-second cooldown as a direct random advert.
+        // Track every newly issued verified advert so a return without
+        // successful TBC verification can show the original completion warning.
+        if (started.started === true) {
+          try {
+            localStorage.setItem('mmh_reward_ad_pending_' + purpose, '1');
+            localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
+          } catch (storageError) {}
+        }
+
+        // Keep the existing shared navigation cooldown tracking unchanged.
         if (purpose === 'ui_navigation' && started.started === true) {
           try {
             localStorage.setItem('mmh_random_ui_ad_pending', '1');
@@ -3322,6 +3347,21 @@
         if (notice) notice.remove();
       },
 
+      // Record that a user came back from a verified reward advert.
+      // The next protected action rechecks TBC and displays the completion
+      // warning only if the advert is still not verified.
+      markRewardAdvertReturned() {
+        try {
+          ['ui_navigation', 'daily_bonus', 'withdrawal'].forEach(purpose => {
+            const pendingKey = 'mmh_reward_ad_pending_' + purpose;
+            if (localStorage.getItem(pendingKey) === '1') {
+              localStorage.setItem('mmh_reward_ad_returned_' + purpose, '1');
+              localStorage.removeItem(pendingKey);
+            }
+          });
+        } catch (storageError) {}
+      },
+
       // Start the shared server-side cooldown only after the user returns
       // to the Mini App. This handles both direct random links and verified
       // compulsory navigation adverts.
@@ -3516,6 +3556,7 @@
               }
             } catch (storageError) {}
           } else {
+            this.markRewardAdvertReturned();
             this.markAdvertReturned();
           }
         });
@@ -3538,8 +3579,14 @@
           } catch (storageError) {}
         });
 
-        window.addEventListener('pageshow', () => this.markAdvertReturned());
-        window.addEventListener('focus', () => this.markAdvertReturned());
+        window.addEventListener('pageshow', () => {
+          this.markRewardAdvertReturned();
+          this.markAdvertReturned();
+        });
+        window.addEventListener('focus', () => {
+          this.markRewardAdvertReturned();
+          this.markAdvertReturned();
+        });
 
         // Keep the random-ad layer active; return detection above prevents
         // repeated interception if a WebView omits lifecycle events.
