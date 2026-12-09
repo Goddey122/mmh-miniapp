@@ -1656,11 +1656,11 @@
           modal.className = 'fixed top-20 left-1/2 -translate-x-1/2 z-[100] w-[calc(100%-2rem)] max-w-xs';
           modal.innerHTML = `
             <div role="dialog" aria-modal="true" aria-labelledby="adCompletionTitle"
-              class="rounded-2xl border border-blue-400/30 bg-gray-900/95 px-3.5 py-3 text-center text-white shadow-xl backdrop-blur">
+              class="rounded-2xl border border-emerald-400/40 bg-gray-900/95 px-3.5 py-3 text-center text-white shadow-xl backdrop-blur">
               <h3 id="adCompletionTitle" class="mb-1 text-sm font-bold">Ad Completion Required</h3>
               <p class="text-xs leading-relaxed text-gray-200">Watch/View the advert completely before continuing.</p>
               <button type="button" id="adCompletionModalClose"
-                class="mt-2 rounded-lg bg-blue-600 px-4 py-1.5 text-xs font-bold text-white active:scale-[0.98]">
+                class="mt-2 rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-gray-950 active:scale-[0.98]">
                 Got it
               </button>
             </div>`;
@@ -1673,6 +1673,33 @@
           });
           closeButton.focus();
         });
+      },
+
+      showTelegramAdGuide() {
+        // Telegram's down-chevron is part of the native Telegram interface,
+        // outside the Mini App DOM. This in-app guide points users toward it.
+        const existing = document.getElementById('telegramAdGuide');
+        if (existing) existing.remove();
+
+        const guide = document.createElement('div');
+        guide.id = 'telegramAdGuide';
+        guide.className = 'fixed top-2 right-3 z-[95] w-[min(260px,calc(100vw-24px))]';
+        guide.innerHTML = `
+          <div class="relative rounded-2xl border border-emerald-400/70 bg-gray-950/95 px-3 py-2.5 pr-8 text-xs font-semibold leading-relaxed text-white shadow-2xl backdrop-blur">
+            <span class="absolute -top-5 right-5 text-2xl leading-none text-emerald-400" aria-hidden="true">↗</span>
+            <span class="text-emerald-300">Tap Telegram's down button above</span> to view the ads you need to complete.
+            <button type="button" id="telegramAdGuideClose" aria-label="Close advert guide"
+              class="absolute right-2 top-1.5 rounded-md px-1 text-lg leading-none text-emerald-300">×</button>
+          </div>`;
+        document.body.appendChild(guide);
+
+        const close = document.getElementById('telegramAdGuideClose');
+        if (close) close.addEventListener('click', () => guide.remove(), { once: true });
+        clearTimeout(this._telegramAdGuideTimer);
+        this._telegramAdGuideTimer = setTimeout(() => {
+          const current = document.getElementById('telegramAdGuide');
+          if (current) current.remove();
+        }, 8000);
       },
 
       showToast(message, type = 'success') {
@@ -2572,6 +2599,7 @@
             localStorage.setItem('mmh_random_ui_ad_pending', '1');
             localStorage.removeItem('mmh_random_ui_ad_went_hidden');
           } catch (storageError) {}
+          this.showTelegramAdGuide();
         }
 
         // Handle a completed response from the start endpoint too, without
