@@ -2571,6 +2571,7 @@
           if (localStorage.getItem(returnedKey) === '1') {
             localStorage.removeItem(returnedKey);
             await this.showAdCompletionModal();
+            this.showToast('Tap Got it to request another advert in your Telegram bot chat.', 'warning');
           }
         } catch (modalError) {
           console.warn('Advert completion notice could not be displayed:', modalError);
@@ -2608,14 +2609,15 @@
           return false;
         }
 
-        // Track every newly issued verified advert so a return without
-        // successful TBC verification can show the original completion warning.
-        if (started.started === true) {
-          try {
+        // Mark the reward-ad flow pending before relying on TBC's optional
+        // "started" flag. Some TBC responses omit that field even when the
+        // advert message has been sent to the Telegram chat.
+        try {
+          if (Number(started.required) > 0 || started.started === true || started.ready !== true) {
             localStorage.setItem('mmh_reward_ad_pending_' + purpose, '1');
             localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
-          } catch (storageError) {}
-        }
+          }
+        } catch (storageError) {}
 
         // Keep the existing shared navigation cooldown tracking unchanged.
         if (purpose === 'ui_navigation' && started.started === true) {
@@ -3335,7 +3337,7 @@
         spinner.className = 'h-4 w-4 shrink-0 rounded-full border-2 border-white/30 border-t-white animate-spin';
         spinner.setAttribute('aria-hidden', 'true');
         const message = document.createElement('span');
-        message.textContent = 'Please wait… Loading advert. This may take up to 8 seconds.';
+        message.textContent = 'Please wait… Requesting your advert from the Telegram bot. This may take up to 8 seconds.';
         panel.appendChild(spinner);
         panel.appendChild(message);
         notice.appendChild(panel);
@@ -3347,19 +3349,62 @@
         if (notice) notice.remove();
       },
 
-      // Record that a user came back from a verified reward advert.
-      // The next protected action rechecks TBC and displays the completion
-      // warning only if the advert is still not verified.
-      markRewardAdvertReturned() {
-        try {
-          ['ui_navigation', 'daily_bonus', 'withdrawal'].forEach(purpose => {
-            const pendingKey = 'mmh_reward_ad_pending_' + purpose;
-            if (localStorage.getItem(pendingKey) === '1') {
-              localStorage.setItem('mmh_reward_ad_returned_' + purpose, '1');
-              localStorage.removeItem(pendingKey);
+      // When the user returns from any verified reward-ad flow, ask TBC
+      // immediately whether the advert was completed. If not, show the
+      // original warning and let Got it request the next advert.
+      async markRewardAdvertReturned() {
+        for (const purpose of ['ui_navigation', 'daily_bonus', 'withdrawal']) {
+          const pendingKey = 'mmh_reward_ad_pending_' + purpose;
+          try {
+            if (localStorage.getItem(pendingKey) !== '1') continue;
+            localStorage.removeItem(pendingKey);
+            const status = await BOT_BRIDGE.callBot(
+              API_CONFIG.COMMANDS.AD_STATUS,
+              { purpose },
+              { allowSendDataFallback: false }
+            );
+            let data = status;
+            for (let depth = 0; depth < 4; depth++) {
+              if (typeof data === 'string') {
+                try { data = JSON.parse(data); } catch (e) { break; }
+              }
+              if (!data || typeof data !== 'object') break;
+              const nested = data.data || data.result || data.body || data.response;
+              if (nested && typeof nested === 'object') data = nested;
+              else break;
             }
-          });
-        } catch (storageError) {}
+            if (data && data.ready === true) {
+              localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
+              continue;
+            }
+
+            localStorage.setItem('mmh_reward_ad_returned_' + purpose, '1');
+            await this.showAdCompletionModal();
+            localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
+
+            this.showToast('Requesting another advert in your Telegram bot chat…', 'warning');
+            const started = await BOT_BRIDGE.callBot(
+              API_CONFIG.COMMANDS.AD_START,
+              { purpose },
+              { allowSendDataFallback: false }
+            );
+            if (started && started.ok !== false && started.ready !== true) {
+              this.showTelegramAdGuide();
+              this.showToast(
+                'Advert request sent to your Telegram bot chat. Tap the down button to view it.',
+                'success'
+              );
+              localStorage.setItem(pendingKey, '1');
+            } else if (started && started.ready === true) {
+              this.showToast('Advert completed and verified. You can continue.', 'success');
+            }
+          } catch (returnError) {
+            console.warn('Reward advert return check failed:', returnError);
+            // Keep the return marker so the next protected action can retry
+            // the verification check and show the original warning if needed.
+            try { localStorage.setItem('mmh_reward_ad_returned_' + purpose, '1'); } catch (e) {}
+          }
+        }
       },
 
       // Start the shared server-side cooldown only after the user returns
@@ -3530,6 +3575,8 @@
             localStorage.removeItem(this.hiddenKey);
           } catch (storageError) {}
 
+          this.showToast('Your advert is opening. After viewing it, return to Telegram and tap the down button to see the ads.', 'success');
+          this.showTelegramAdGuide();
           BOT_BRIDGE.openExternalLink(advertUrl.toString());
         } catch (error) {
           console.error('MAKE MONEY HUB random TBC advert failed:', error);
