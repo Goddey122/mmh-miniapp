@@ -3254,10 +3254,13 @@
 
       // Direct random adverts do not expose a provider completion callback.
       // Start the cooldown when the user returns to the Mini App after opening one.
-      markAdvertReturned() {
+      markAdvertReturned(force = false) {
         try {
           if (localStorage.getItem(this.pendingKey) !== '1') return;
-          if (localStorage.getItem(this.hiddenKey) !== '1') return;
+          // Normally require proof that the Mini App went into the background.
+          // A real user tap after returning is also a safe fallback signal on
+          // Telegram clients that do not deliver visibility/focus events.
+          if (!force && localStorage.getItem(this.hiddenKey) !== '1') return;
           localStorage.setItem(this.storageKey, String(Date.now()));
           localStorage.removeItem(this.pendingKey);
           localStorage.removeItem(this.hiddenKey);
@@ -3274,6 +3277,10 @@
 
         // Keep task Open Link and View Example actions outside the random-ad layer.
         if (text === 'open link' || text === 'view example' || /viewtask1proofexample/.test(action)) return true;
+
+        // These destinations already have their own compulsory verified-ad
+        // gate inside App.navigate(); do not let the random-ad layer block it.
+        if (/\\bapp\\s*\\.\\s*navigate\\s*\\(\\s*['"](?:tasks|referrals|leaderboard|about)['"]\\s*\\)/.test(action)) return true;
 
         // Keep actual reward claims, withdrawal submissions, and sync controls
         // on their own backend flows. Navigation buttons remain eligible.
@@ -3307,6 +3314,17 @@
           ? event.target.closest('button, a, [role="button"], [data-action]')
           : null;
         if (!element || this.isProtectedAction(element)) return;
+
+        // If the advert opened but Telegram did not report a background/return
+        // event, the user's next real tap proves they are back in the Mini App.
+        // Record the return and let this tap reach its normal button handler.
+        try {
+          if (localStorage.getItem(this.pendingKey) === '1' &&
+              document.visibilityState !== 'hidden') {
+            this.markAdvertReturned(true);
+            return;
+          }
+        } catch (storageError) {}
 
         let lastCompleted = 0;
         try {
@@ -3393,10 +3411,22 @@
           } catch (storageError) {}
         });
 
+        // Some Telegram/WebView versions signal app switching through blur
+        // rather than visibilitychange/pagehide.
+        window.addEventListener('blur', () => {
+          try {
+            if (localStorage.getItem(this.pendingKey) === '1') {
+              localStorage.setItem(this.hiddenKey, '1');
+            }
+          } catch (storageError) {}
+        });
+
         window.addEventListener('pageshow', () => this.markAdvertReturned());
         window.addEventListener('focus', () => this.markAdvertReturned());
 
-        // Temporarily disabled: restore normal Mini App button taps while random-ad interception is debugged.
+        // Keep the random-ad layer active; return detection above prevents
+        // repeated interception if a WebView omits lifecycle events.
+        document.addEventListener('click', event => this.handleClick(event), true);
       }
     };
     document.addEventListener('DOMContentLoaded', () => {
