@@ -3214,8 +3214,7 @@
         // two-ad-per-attempt Withdrawal submission flow.
         if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn') return true;
         if (/claimdailybonus|submitwithdrawal/.test(action)) return true;
-        if (screenId === 'screen-bonus' && /claim|watch advert|watch ads/.test(text)) return true;
-        if (screenId === 'screen-withdraw' && /submit withdrawal|confirm withdrawal|request withdrawal/.test(text)) return true;
+        if (screenId === 'screen-bonus' || screenId === 'screen-withdraw') return true;
 
         // Do not interrupt modal dismissal, form controls, or disabled actions.
         if (element.disabled || element.getAttribute('aria-disabled') === 'true') return true;
