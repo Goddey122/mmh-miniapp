@@ -2563,6 +2563,16 @@
           return false;
         }
 
+        // Track a compulsory navigation advert so its return starts the
+        // same server-side 45-second cooldown as a direct random advert.
+        // Only mark it after TBC confirms that a new advert was actually sent.
+        if (purpose === 'ui_navigation' && started.started === true) {
+          try {
+            localStorage.setItem('mmh_random_ui_ad_pending', '1');
+            localStorage.removeItem('mmh_random_ui_ad_went_hidden');
+          } catch (storageError) {}
+        }
+
         // Handle a completed response from the start endpoint too, without
         // requiring another advert or discarding the saved completion.
         if (started.ready === true) {
@@ -3278,8 +3288,9 @@
         if (notice) notice.remove();
       },
 
-      // Direct random adverts do not expose a provider completion callback.
-      // Start the cooldown when the user returns to the Mini App after opening one.
+      // Start the shared server-side cooldown only after the user returns
+      // to the Mini App. This handles both direct random links and verified
+      // compulsory navigation adverts.
       markAdvertReturned(force = false) {
         try {
           if (localStorage.getItem(this.pendingKey) !== '1') return;
@@ -3290,6 +3301,28 @@
           localStorage.setItem(this.storageKey, String(Date.now()));
           localStorage.removeItem(this.pendingKey);
           localStorage.removeItem(this.hiddenKey);
+
+          // TBC records the shared cooldown for compulsory navigation checks.
+          // If this request fails, restore the pending marker so a later focus
+          // event can retry without blocking the user's next button action.
+          const syncResult = BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.AD_STATUS,
+            { purpose: 'ui_navigation', action: 'ad_returned' },
+            { allowSendDataFallback: false }
+          );
+          if (syncResult && typeof syncResult.then === 'function') {
+            syncResult.then(result => {
+              if (!result || result.ok !== true) {
+                localStorage.setItem(this.pendingKey, '1');
+                localStorage.setItem(this.hiddenKey, '1');
+              }
+            }).catch(() => {
+              try {
+                localStorage.setItem(this.pendingKey, '1');
+                localStorage.setItem(this.hiddenKey, '1');
+              } catch (storageError) {}
+            });
+          }
         } catch (storageError) {}
       },
 
@@ -3306,7 +3339,7 @@
 
         // These destinations already have their own compulsory verified-ad
         // gate inside App.navigate(); do not let the random-ad layer block it.
-        if (/\bapp\s*\.\s*navigate\s*\(\s*['"](?:tasks|referrals|leaderboard|about)['"]\s*\)/.test(action)) return true;
+        if (/\bapp\s*\.\s*navigate\s*\(\s*['"](?:tasks|referrals|leaderboard|about|withdraw)['"]\s*\)/.test(action)) return true;
 
         // Keep actual reward claims, withdrawal submissions, and sync controls
         // on their own backend flows. Navigation buttons remain eligible.
