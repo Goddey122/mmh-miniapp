@@ -2408,8 +2408,9 @@
       },
 
       async ensureAdSession(purpose) {
-        // First check whether the required adverts have already been completed.
-        let status = null;
+        // Check the saved TBC session first. Never hide a status error,
+        // because doing so can make a completed session look like no session.
+        let status;
 
         try {
           status = await BOT_BRIDGE.callBot(
@@ -2418,11 +2419,40 @@
             { allowSendDataFallback: false }
           );
         } catch (statusError) {
-          // If no session exists yet, ma_ad_start creates it below.
+          throw new Error(
+            'Could not read advert verification status: ' +
+            (statusError?.message || String(statusError))
+          );
         }
 
-        if (status && status.ready === true) {
+        if (!status || status.ok !== true) {
+          throw new Error(
+            status?.error ||
+            'The advert status command did not confirm its response.'
+          );
+        }
+
+        if (status.ready === true) {
           return true;
+        }
+
+        // If TBC reports all adverts completed but does not mark the
+        // session ready, stop here rather than starting/resetting anything.
+        const statusCompleted = Number(status.completed ?? status.ads_completed ?? 0);
+        const statusRequired = Number(status.required ?? status.ads_total ?? 0);
+        const statusName = String(status.status || 'unknown');
+
+        if (
+          statusRequired > 0 &&
+          (statusCompleted >= statusRequired || statusName === 'completed')
+        ) {
+          throw new Error(
+            'TBC status mismatch: status=' + statusName +
+            ', completed=' + statusCompleted +
+            ', required=' + statusRequired +
+            ', remaining=' + Number(status.remaining ?? status.ads_remaining ?? 0) +
+            ', expired=' + String(status.expired)
+          );
         }
 
         const started = await BOT_BRIDGE.callBot(
