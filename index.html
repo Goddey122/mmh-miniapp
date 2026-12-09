@@ -3349,9 +3349,18 @@
         BOT_BRIDGE.haptic('light');
 
         try {
-          const result = await BOT_BRIDGE.callBot(
-            API_CONFIG.COMMANDS.RANDOM_AD
-          );
+          // Never leave the user's button blocked if the random-ad webhook
+          // stalls. A late response is ignored after this timeout wins.
+          let randomAdTimeout;
+          const result = await Promise.race([
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.RANDOM_AD),
+            new Promise((resolve, reject) => {
+              randomAdTimeout = setTimeout(
+                () => reject(new Error('Random advert request timed out.')),
+                8000
+              );
+            })
+          ]).finally(() => clearTimeout(randomAdTimeout));
 
           if (
             !result ||
