@@ -1612,7 +1612,7 @@
           if (this.state.navigationAdGatePending) return;
           this.state.navigationAdGatePending = true;
           try {
-            const adsReady = await this.ensureAdSession('navigation');
+            const adsReady = await this.ensureAdSession('ui_navigation');
             if (!adsReady) return;
           } finally {
             this.state.navigationAdGatePending = false;
