@@ -2532,9 +2532,10 @@
           return true;
         }
 
-        // Only unfinished/missing sessions reach this point. Explain the
-        // compulsory advert requirement before TBC starts or resumes it.
-        await this.showAdCompletionModal();
+        // Start/resume the compulsory reward advert immediately.
+        // Do not pause the user's button action behind an extra confirmation
+        // popup; TBC should issue the advert as soon as this gate is reached.
+        this.showToast('Preparing your compulsory advert...', 'warning');
 
         // TBC owns the 15-minute unfinished-session expiry and advert verification.
         let started;
