@@ -3107,28 +3107,40 @@
             source.includes('task') ? 'Task Wallet' : 'Wallet');
         const reference = tx.reference || tx.ref || tx.request_reference || '';
         const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
-        const rawTimestamp = tx.timestamp || tx.created_at || tx.createdAt ||
-          tx.date_time || tx.datetime ||
-          (tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null) ||
-          tx.date || tx.time || '';
-        const timestampMs = this.parseHistoryTimestamp(rawTimestamp);
+        const isDailyBonus = type === 'bonus' ||
+          transaction.includes('bonus') ||
+          source.includes('bonus') ||
+          String(tx.description || '').toLowerCase().includes('bonus');
         let dateTime = '';
-        if (Number.isFinite(timestampMs) && timestampMs > 0) {
-          const parts = new Intl.DateTimeFormat('en-GB', {
-            timeZone: 'Africa/Lagos',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23'
-          }).formatToParts(new Date(timestampMs));
-          const part = (type) => parts.find(item => item.type === type)?.value || '';
-          dateTime = part('year') + '-' + part('month') + '-' + part('day') +
-            ' ' + part('hour') + ':' + part('minute') + ':' + part('second') + ' WAT';
+
+        // Daily Bonus date/time fields are already saved as Nigerian wall-clock time.
+        // Display those directly instead of converting the Unix timestamp again.
+        if (isDailyBonus && tx.date && tx.time) {
+          dateTime = String(tx.date) + ' ' + String(tx.time) + ' WAT';
         } else {
-          dateTime = [tx.date, tx.time].filter(Boolean).join(' ');
+          const rawTimestamp = tx.timestamp || tx.created_at || tx.createdAt ||
+            tx.date_time || tx.datetime ||
+            (tx.date && tx.time ? String(tx.date) + ' ' + String(tx.time) : null) ||
+            tx.date || tx.time || '';
+          const timestampMs = this.parseHistoryTimestamp(rawTimestamp);
+
+          if (Number.isFinite(timestampMs) && timestampMs > 0) {
+            const parts = new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Africa/Lagos',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              hourCycle: 'h23'
+            }).formatToParts(new Date(timestampMs));
+            const part = (type) => parts.find(item => item.type === type)?.value || '';
+            dateTime = part('year') + '-' + part('month') + '-' + part('day') +
+              ' ' + part('hour') + ':' + part('minute') + ':' + part('second') + ' WAT';
+          } else {
+            dateTime = [tx.date, tx.time].filter(Boolean).join(' ');
+          }
         }
 
         return `
