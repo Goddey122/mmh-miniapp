@@ -3421,6 +3421,14 @@
           localStorage.removeItem(this.pendingKey);
           localStorage.removeItem(this.hiddenKey);
 
+          // On return from a direct random advert, show the Telegram down-button
+          // guide now (not only before opening the external advert).
+          this.showTelegramAdGuide();
+          this.showToast(
+            'You are back. Tap Telegram’s down button to view the bot chat and any ads waiting for you.',
+            'success'
+          );
+
           // TBC records the shared cooldown for compulsory navigation checks.
           // If this request fails, restore the pending marker so a later focus
           // event can retry without blocking the user's next button action.
