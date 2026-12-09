@@ -1278,13 +1278,24 @@
 
         // Manual portal opening is the only schedule override.
         // The gateway exposes this value from withdrawal_portal_manual_override.
-        const portalOverride =
-          data.withdrawal_portal_manual_override ??
-          incomingSettings?.withdrawal_portal_manual_override ??
-          data.portal?.manual_override ??
-          false;
-        this.state.withdrawalManualOverride =
-          portalOverride === true || portalOverride === 1 || portalOverride === 'true';
+        const hasPortalOverride =
+          data.withdrawal_portal_manual_override !== undefined ||
+          incomingSettings?.withdrawal_portal_manual_override !== undefined ||
+          data.portal?.manual_override !== undefined;
+
+        // Only HOME responses that actually contain the override may update it.
+        // TASKS, INVITE and BOARD responses must not reset the HOME value.
+        if (hasPortalOverride) {
+          const portalOverride =
+            data.withdrawal_portal_manual_override ??
+            incomingSettings?.withdrawal_portal_manual_override ??
+            data.portal?.manual_override;
+
+          this.state.withdrawalManualOverride =
+            portalOverride === true ||
+            portalOverride === 1 ||
+            String(portalOverride).trim().toLowerCase() === 'true';
+        }
         if (incomingSettings && typeof incomingSettings === 'object') {
           this.state.settings = { ...this.state.settings, ...incomingSettings };
         }
