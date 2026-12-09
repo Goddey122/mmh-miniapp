@@ -3245,10 +3245,24 @@
     // Occasional direct advert for eligible interface actions. This layer is
     // separate from the protected Daily Bonus and Withdrawal reward-ad flows.
     const MMH_RANDOM_AD = {
-      storageKey: 'mmh_random_ui_ad_last_open',
+      storageKey: 'mmh_random_ui_ad_last_completed',
+      pendingKey: 'mmh_random_ui_ad_pending',
+      hiddenKey: 'mmh_random_ui_ad_went_hidden',
       cooldownMs: 45 * 1000,
       generalChance: 1.0,
       helpChance: 1.0,
+
+      // Direct random adverts do not expose a provider completion callback.
+      // Start the cooldown when the user returns to the Mini App after opening one.
+      markAdvertReturned() {
+        try {
+          if (localStorage.getItem(this.pendingKey) !== '1') return;
+          if (localStorage.getItem(this.hiddenKey) !== '1') return;
+          localStorage.setItem(this.storageKey, String(Date.now()));
+          localStorage.removeItem(this.pendingKey);
+          localStorage.removeItem(this.hiddenKey);
+        } catch (storageError) {}
+      },
 
       isProtectedAction(element) {
         if (!element) return true;
@@ -3258,19 +3272,15 @@
         const screen = element.closest('.screen-view');
         const screenId = screen ? String(screen.id || '').toLowerCase() : '';
 
-        // Let task Open Link and View Example actions run normally without a random advert.
+        // Keep task Open Link and View Example actions outside the random-ad layer.
         if (text === 'open link' || text === 'view example' || /viewtask1proofexample/.test(action)) return true;
 
-        // These four destinations use the compulsory verified-ad gate instead
-        // of the separate random direct-ad layer.
-        if (/app\\.navigate\\(['"](?:tasks|referrals|leaderboard|about|withdraw)['"]\\)/.test(action)) return true;
-
-        // Never intercept the actual five-ad Daily Bonus claim or the
-        // two-ad-per-attempt Withdrawal submission flow.
+        // Keep actual reward claims, withdrawal submissions, and sync controls
+        // on their own backend flows. Navigation buttons remain eligible.
         if (id === 'claimbonusbtn' || id === 'withdrawsubmitbtn' || id === 'syncicon') return true;
         if (/claimdailybonus|submitwithdrawal|syncall|requestbotcommand\(['"]ma_home['"]\)/.test(action)) return true;
         if (/bot sync|sync data|sync stats|sync board|refresh tasks/.test(text)) return true;
-        if (screenId === 'screen-bonus' || screenId === 'screen-withdraw') return true;
+        if (screenId === 'screen-bonus') return true;
 
         // Do not interrupt modal dismissal, form controls, or disabled actions.
         if (element.disabled || element.getAttribute('aria-disabled') === 'true') return true;
@@ -3295,29 +3305,25 @@
           : null;
         if (!element || this.isProtectedAction(element)) return;
 
-        // Navigation and category/filter controls are eligible, but ordinary
-        // taps usually pass through. Help/support links use a much lower rate.
-        let lastOpened = 0;
+        let lastCompleted = 0;
         try {
-          lastOpened = Number(localStorage.getItem(this.storageKey) || 0);
+          lastCompleted = Number(localStorage.getItem(this.storageKey) || 0);
         } catch (storageError) {}
         const now = Date.now();
-        if (lastOpened && now - lastOpened < this.cooldownMs) return;
+
+        // During the 45 seconds after returning from an advert, let the
+        // selected action proceed. Once it expires, the next eligible tap
+        // opens another random advert before the action proceeds.
+        if (lastCompleted && now - lastCompleted < this.cooldownMs) return;
 
         const chance = this.isHelpAction(element) ? this.helpChance : this.generalChance;
         if (Math.random() >= chance) return;
 
-        // Pause the selected action while the direct TBC advert is requested.
-        // The user can tap again after returning to continue normally.
         event.preventDefault();
         event.stopPropagation();
         if (typeof event.stopImmediatePropagation === 'function') {
           event.stopImmediatePropagation();
         }
-
-        try {
-          localStorage.setItem(this.storageKey, String(now));
-        } catch (storageError) {}
 
         BOT_BRIDGE.haptic('light');
 
@@ -3343,6 +3349,12 @@
             throw new Error('The advert URL is not secure.');
           }
 
+          // Mark pending only after the bot supplies a valid advert URL.
+          try {
+            localStorage.setItem(this.pendingKey, '1');
+            localStorage.removeItem(this.hiddenKey);
+          } catch (storageError) {}
+
           BOT_BRIDGE.openExternalLink(advertUrl.toString());
         } catch (error) {
           console.error('MAKE MONEY HUB random TBC advert failed:', error);
@@ -3352,10 +3364,33 @@
       init() {
         if (this._installed) return;
         this._installed = true;
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            try {
+              if (localStorage.getItem(this.pendingKey) === '1') {
+                localStorage.setItem(this.hiddenKey, '1');
+              }
+            } catch (storageError) {}
+          } else {
+            this.markAdvertReturned();
+          }
+        });
+
+        window.addEventListener('pagehide', () => {
+          try {
+            if (localStorage.getItem(this.pendingKey) === '1') {
+              localStorage.setItem(this.hiddenKey, '1');
+            }
+          } catch (storageError) {}
+        });
+
+        window.addEventListener('pageshow', () => this.markAdvertReturned());
+        window.addEventListener('focus', () => this.markAdvertReturned());
+
         document.addEventListener('click', event => this.handleClick(event), true);
       }
     };
-
     document.addEventListener('DOMContentLoaded', () => {
       MMH_RANDOM_AD.init();
       App.init().catch(error => {
