@@ -2577,17 +2577,12 @@
           return true;
         }
 
-        // Always show the required-ad notice before starting or resuming an
-        // unfinished compulsory reward-ad session. Got it is the user's
-        // confirmation to send the advert to their Telegram bot chat.
+        // Start/resume the compulsory reward advert immediately.
+        // Do not add a separate Got it confirmation step; show the Telegram
+        // down-button guide as soon as the bot confirms the unfinished session.
         try {
           localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
-          await this.showAdCompletionModal();
-        } catch (modalError) {
-          console.warn('Advert-required notice could not be displayed:', modalError);
-        }
-
-        // After Got it, start/resume the compulsory reward advert.
+        } catch (storageError) {}
 
         // TBC owns the 15-minute unfinished-session expiry and advert verification.
         let started;
@@ -3382,7 +3377,6 @@
             }
 
             localStorage.setItem('mmh_reward_ad_returned_' + purpose, '1');
-            await this.showAdCompletionModal();
             localStorage.removeItem('mmh_reward_ad_returned_' + purpose);
 
             this.showToast('Requesting another advert in your Telegram bot chat…', 'warning');
