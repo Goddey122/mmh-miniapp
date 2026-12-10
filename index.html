@@ -1418,12 +1418,12 @@
             }
           });
 
-          // Account 9034823853: exclude the two confirmed admin-added wallet
-          // credits from the Mini App's available-balance display.
-          // Subtract fixed admin-credit offsets from the live wallet values,
-          // so later genuine credits and withdrawals continue to flow through.
+          // Account 9034823853: exclude confirmed admin-added wallet credits.
+          // Account 8928432034: apply the audited starting-balance correction.
+          // Fixed offsets are applied to live wallet values, so future genuine
+          // credits and withdrawals continue to flow through the same sync.
           const accountIdForWalletCorrection = String(incomingUser.id ?? this.state.user.id ?? '');
-          if (accountIdForWalletCorrection === '9034823853') {
+          if (accountIdForWalletCorrection === '9034823853' || accountIdForWalletCorrection === '8928432034') {
             const hasLiveTaskWallet = walletSources.some(source =>
               (source.task_earnings !== undefined && source.task_earnings !== null && source.task_earnings !== '') ||
               (source.task_balance !== undefined && source.task_balance !== null && source.task_balance !== '')
@@ -1434,16 +1434,19 @@
               source.referral_balance !== ''
             );
 
+            const taskWalletOffset = accountIdForWalletCorrection === '8928432034' ? 3040 : 1383;
+            const referralWalletOffset = accountIdForWalletCorrection === '8928432034' ? 2400 : 990;
+
             if (hasLiveTaskWallet) {
               this.state.user.task_earnings = Math.max(
                 0,
-                Number(this.state.user.task_earnings || 0) - 1383
+                Number(this.state.user.task_earnings || 0) - taskWalletOffset
               );
             }
             if (hasLiveReferralWallet) {
               this.state.user.referral_balance = Math.max(
                 0,
-                Number(this.state.user.referral_balance || 0) - 990
+                Number(this.state.user.referral_balance || 0) - referralWalletOffset
               );
             }
 
@@ -1483,17 +1486,22 @@
         if (incomingRef && typeof incomingRef === 'object') {
           this.state.referrals = { ...this.state.referrals, ...incomingRef };
 
-          // Keep this account's referral wallet free of the confirmed
-          // admin-added ₦990 while preserving future live referral credits.
+          // Apply the same live referral-wallet offsets used by ma_home.
+          // This keeps ma_invite refreshes consistent without freezing future
+          // referral credits or withdrawals.
+          const referralWalletAccountId = String(this.state.user.id || '');
+          const referralWalletOffset =
+            referralWalletAccountId === '8928432034' ? 2400 :
+            referralWalletAccountId === '9034823853' ? 990 : 0;
           if (
-            String(this.state.user.id || '') === '9034823853' &&
+            referralWalletOffset > 0 &&
             incomingRef.referral_balance !== undefined &&
             incomingRef.referral_balance !== null &&
             incomingRef.referral_balance !== ''
           ) {
             this.state.referrals.referral_balance = Math.max(
               0,
-              Number(incomingRef.referral_balance) - 990
+              Number(incomingRef.referral_balance) - referralWalletOffset
             );
           }
         }
