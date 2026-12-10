@@ -1869,7 +1869,8 @@
         // Always render live account values returned by ma_home.
         // Never show account-specific fixed amounts while a sync is pending.
         const displayedTaskEarnings = user.task_earnings;
-        const displayedReferralEarnings = this.getDisplayedReferralEarnings(user.referral_earnings);
+        const liveReferralEarnings = this.state.referrals.referral_earnings ?? user.referral_earnings;
+        const displayedReferralEarnings = this.getDisplayedReferralEarnings(liveReferralEarnings);
         const displayedLifetimeEarnings = user.lifetime_earnings;
 
         document.getElementById('homeTotalBalance').textContent = this.formatMoney(user.total_balance);
