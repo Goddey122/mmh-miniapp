@@ -1674,15 +1674,17 @@
       getDisplayedReferralEarnings(value) {
         const raw = Number(value);
         const telegramUser = BOT_BRIDGE.getUser();
-        const accountId = String(
-          this.state.user.id ??
-          telegramUser?.id ??
-          ''
-        );
+        // Check both Telegram's verified Mini App identity and the
+        // synced bot account ID. Do not let a payload ID override the
+        // Telegram account when applying this account-specific display fix.
+        const accountIds = [
+          telegramUser?.id,
+          this.state.user.id
+        ].filter(id => id !== undefined && id !== null).map(String);
 
         // Account 5302203230: show the confirmed ₦600 baseline while
         // preserving every future change from the live bot value.
-        if (accountId === '5302203230') {
+        if (accountIds.includes('5302203230')) {
           if (!Number.isFinite(raw)) return 600;
           return 600 + (raw - (-254361));
         }
@@ -1691,7 +1693,7 @@
         // The current bot value is -₦8,750, so offset it to ₦100.
         // Later bot-side additions/deductions flow through this same offset.
         // Lifetime earnings and both wallet balances remain untouched.
-        if (accountId === '7965620283') {
+        if (accountIds.includes('7965620283')) {
           if (!Number.isFinite(raw)) return 100;
           return raw + 8850;
         }
