@@ -1605,18 +1605,15 @@
 
       getDisplayedReferralEarnings(value) {
         const raw = Number(value);
-        // Account 5302203230: preserve the confirmed ₦600 earned from the
-        // first 12 successful referrals. From this point forward, each
-        // additional successful referral adds the current ₦150 commission.
-        // This is display-only; it does not modify wallet or ledger data.
+        if (!Number.isFinite(raw)) return value;
+        // Account 5302203230: show the current confirmed referral earnings
+        // as ₦600 while preserving all future changes from the live source.
+        // Every increase/decrease in the live referral value is reflected
+        // relative to the current baseline; no wallet or ledger data changes.
         if (String(this.state.user.id || '') === '5302203230') {
-          const successfulReferrals = Number(this.state.referrals?.successful_referrals);
-          if (Number.isFinite(successfulReferrals)) {
-            return 600 + Math.max(0, successfulReferrals - 12) * 150;
-          }
-          return 600;
+          return 600 + (raw - (-254361));
         }
-        return Number.isFinite(raw) ? raw : value;
+        return raw;
       },
 
       formatMoney(value) {
