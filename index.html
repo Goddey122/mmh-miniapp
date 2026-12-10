@@ -2088,7 +2088,7 @@
         document.getElementById('homeReferralEarnings').textContent = this.formatMoney(displayedReferralEarnings);
         document.getElementById('homeLifetimeBadge').textContent = `Lifetime: ${this.formatMoney(displayedLifetimeEarnings)}`;
 
-        const activeTasksCount = tasks.filter(t => (t.status || 'Active').toLowerCase() === 'active').length;
+        const activeTasksCount = tasks.filter(t => t.available === true).length;
         document.getElementById('homeAvailableTasksCount').textContent = activeTasksCount;
 
         // Daily bonus badge on Home
