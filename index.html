@@ -129,9 +129,65 @@
     .file-dropzone:active {
       background: rgba(16, 185, 129, 0.1);
     }
+    /* Account access gate: keep the Mini App hidden until the backend verifies access. */
+    #accountAccessGate { display: none; }
+    body.mmh-boot-check > *:not(#accountAccessGate),
+    body.mmh-restricted > *:not(#accountAccessGate) {
+      display: none !important;
+    }
+    body.mmh-boot-check #accountAccessGate,
+    body.mmh-restricted #accountAccessGate {
+      display: flex !important;
+    }
+    #accountAccessGate {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      min-height: 100vh;
+      min-height: 100dvh;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #ffffff;
+      color: #111827;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    #accountAccessGate .gate-card {
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+    }
+    #accountAccessGate .gate-id {
+      margin: 24px 0 18px;
+      padding: 18px 14px;
+      border-radius: 20px;
+      background: #fee2e2;
+      color: #111827;
+      overflow-wrap: anywhere;
+    }
+    #accountAccessGate .gate-support {
+      display: block;
+      width: 100%;
+      margin-top: 24px;
+      padding: 17px 18px;
+      border: 0;
+      border-radius: 16px;
+      background: #1769ed;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
   </style>
 </head>
-<body class="antialiased min-h-screen">
+<body class="antialiased min-h-screen mmh-boot-check">
+  <div id="accountAccessGate" role="status" aria-live="polite">
+    <div class="gate-card">
+      <div style="font-size:42px;margin-bottom:16px">🔐</div>
+      <h1 style="font-size:24px;font-weight:800;margin:0 0 10px">Checking Account Access</h1>
+      <p style="font-size:15px;line-height:1.6;color:#4b5563;margin:0">Please wait while we verify your MAKE MONEY HUB account.</p>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- TOP STICKY HEADER                                                     -->
@@ -1109,6 +1165,26 @@
               throw new Error(`HTTP ${response.status}: ${String(detail).slice(0, 220)}`);
             }
             const responseData = await response.json();
+
+            // Detect restriction responses before treating them as ordinary API errors.
+            let restrictionData = responseData;
+            for (let depth = 0; depth < 6; depth++) {
+              if (typeof restrictionData === 'string') {
+                try { restrictionData = JSON.parse(restrictionData); } catch (e) { break; }
+              }
+              if (!restrictionData || typeof restrictionData !== 'object') break;
+              if (restrictionData.access_restricted === true) {
+                if (window.App && typeof window.App.showAccessRestriction === 'function') {
+                  window.App.showAccessRestriction(restrictionData);
+                }
+                return restrictionData;
+              }
+              const nested = restrictionData.data || restrictionData.result ||
+                restrictionData.body || restrictionData.response;
+              if (nested !== undefined && nested !== null) restrictionData = nested;
+              else break;
+            }
+
             if (responseData && responseData.ok === false) {
               throw new Error(responseData.error || 'Backend rejected the request');
             }
@@ -1528,6 +1604,66 @@
 
         this.state.isSynced = true;
       },
+      showAccessRestriction(data = {}) {
+        const gate = document.getElementById('accountAccessGate');
+        if (!gate) return;
+
+        const telegramUser = BOT_BRIDGE.getUser();
+        const userId = String(
+          telegramUser?.id ||
+          this.state.user.id ||
+          new URLSearchParams(window.location.search).get('user_id') ||
+          new URLSearchParams(window.location.search).get('uid') ||
+          'Unavailable'
+        );
+        const permanentlyBlocked =
+          data.restriction === 'permanently_blocked' ||
+          /permanent/i.test(String(data.restriction || ''));
+        const heading = permanentlyBlocked
+          ? 'Account Permanently Blocked'
+          : 'Account Temporarily Suspended';
+        const message = permanentlyBlocked
+          ? 'Your account has been permanently blocked from MAKE MONEY HUB.'
+          : 'Your account is temporarily suspended from MAKE MONEY HUB.';
+
+        document.body.classList.remove('mmh-boot-check');
+        document.body.classList.add('mmh-restricted');
+
+        gate.innerHTML = `
+          <div class="gate-card">
+            <div style="font-size:76px;line-height:1;margin-bottom:24px" aria-hidden="true">🚫</div>
+            <h1 style="font-size:clamp(25px,7vw,36px);font-weight:900;color:#dc2626;margin:0 0 18px">${heading}</h1>
+            <p style="font-size:16px;line-height:1.65;color:#111827;margin:0">${message}</p>
+            <div class="gate-id">
+              <div style="font-size:15px;font-weight:600;margin-bottom:7px">Your Telegram User ID</div>
+              <div id="restrictedUserId" style="font-size:clamp(22px,6vw,30px);font-weight:900;letter-spacing:1px">#${this.escapeHTML(userId)}</div>
+            </div>
+            <p style="font-size:15px;line-height:1.65;color:#111827;margin:0">
+              To appeal, contact customer service and provide your User ID shown above.
+            </p>
+            <button type="button" class="gate-support" onclick="window.openMMHSupport()">
+              Contact Customer Service
+            </button>
+          </div>
+        `;
+      },
+
+      showAccessCheckFailure() {
+        const gate = document.getElementById('accountAccessGate');
+        if (!gate || document.body.classList.contains('mmh-restricted')) return;
+        document.body.classList.add('mmh-boot-check');
+        gate.innerHTML = `
+          <div class="gate-card">
+            <div style="font-size:48px;margin-bottom:16px">⚠️</div>
+            <h1 style="font-size:23px;font-weight:800;margin:0 0 10px">Unable to Verify Account</h1>
+            <p style="font-size:15px;line-height:1.6;color:#4b5563;margin:0">
+              We could not verify your account right now. Please check your connection and try again.
+            </p>
+            <button type="button" class="gate-support" onclick="window.location.reload()">Try Again</button>
+          </div>
+        `;
+      },
+
       /**
        * Syncs all 4 existing bot data commands (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
        */
@@ -1564,6 +1700,15 @@
           let homeError = null;
           try {
             homeRes = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME);
+            if (homeRes?.access_restricted === true) {
+              this.showAccessRestriction(homeRes);
+              return;
+            }
+            if (homeRes && homeRes.ok === true) {
+              document.body.classList.remove('mmh-boot-check');
+              const gate = document.getElementById('accountAccessGate');
+              if (gate) gate.style.display = 'none';
+            }
             if (homeRes) this.applyBotPayload(homeRes, API_CONFIG.COMMANDS.HOME);
           } catch (error) {
             homeError = error;
@@ -1585,6 +1730,11 @@
           if (tasksRes) this.applyBotPayload(tasksRes, API_CONFIG.COMMANDS.TASKS);
           if (inviteRes) this.applyBotPayload(inviteRes, API_CONFIG.COMMANDS.INVITE);
           if (boardRes) this.applyBotPayload(boardRes, API_CONFIG.COMMANDS.BOARD);
+
+          if (!homeRes || homeRes.ok !== true) {
+            this.showAccessCheckFailure();
+            return;
+          }
 
           const homeResult = homeRes
             ? { status: 'fulfilled', value: homeRes }
