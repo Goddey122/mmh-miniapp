@@ -1459,7 +1459,25 @@
         if (Array.isArray(data.tasks)) this.state.tasks = data.tasks;
 
         // 4. Referrals
-        const incomingRef = data.referrals || data.invite;
+        // ma_invite may return referral fields either inside referrals/invite
+        // or directly at the response root. Accept both shapes so fresh bot
+        // totals and referral earnings are applied after every sync.
+        const hasFlatReferralData = [
+          'referral_link',
+          'referral_earnings',
+          'referral_balance',
+          'total_referral_withdrawn',
+          'referral_total_withdrawn',
+          'total_invited',
+          'pending_referrals',
+          'successful_referrals',
+          'invited_users'
+        ].some(key => data[key] !== undefined);
+        const incomingRef =
+          data.referrals ||
+          data.invite ||
+          data.referral ||
+          (sourceCommand === API_CONFIG.COMMANDS.INVITE && hasFlatReferralData ? data : null);
         if (incomingRef && typeof incomingRef === 'object') {
           this.state.referrals = { ...this.state.referrals, ...incomingRef };
 
