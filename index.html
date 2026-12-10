@@ -868,6 +868,7 @@
 
       <form id="proofSubmissionForm" onsubmit="App.submitTaskProof(event)" class="space-y-3.5">
         <input type="hidden" id="proofTaskIdInput" />
+        <input type="hidden" id="proofTaskVersionInput" value="1" />
 
         <div>
           <label class="block text-xs font-medium text-gray-300 mb-1.5">Username / Email / Registration Details</label>
@@ -1540,7 +1541,18 @@
         }
 
         // 3. Tasks
-        if (Array.isArray(data.tasks)) this.state.tasks = data.tasks;
+        // Keep each published version as a separate task record. The backend
+        // may return (for example) Task 4 v1 as Approved and Task 4 v2 as Active.
+        // A stable composite identity prevents one version overwriting another.
+        if (Array.isArray(data.tasks)) {
+          this.state.tasks = data.tasks.map(task => {
+            const version = Number(task.version ?? task.task_version ?? 1);
+            return {
+              ...task,
+              version: Number.isFinite(version) && version > 0 ? version : 1
+            };
+          });
+        }
 
         // 4. Referrals
         // ma_invite may return referral fields either inside referrals/invite
@@ -2128,6 +2140,18 @@
         this.renderTasks();
       },
 
+      getTaskVersion(task) {
+        const version = Number(task?.version ?? task?.task_version ?? 1);
+        return Number.isFinite(version) && version > 0 ? version : 1;
+      },
+
+      // Numeric task ID remains the backend task_id. Version is part of the
+      // frontend identity so Task 4 v1 and Task 4 v2 never collide.
+      getTaskKey(task) {
+        const taskId = String(task?.id ?? task?.task_id ?? '');
+        return taskId + '::v' + this.getTaskVersion(task);
+      },
+
       renderTasks() {
         const container = document.getElementById('tasksListContainer');
         const filter = this.state.taskFilter;
@@ -2162,6 +2186,7 @@
                     ${this.escapeHTML(status)}
                   </span>
                   <h3 class="text-base font-bold text-white mt-1.5">${this.escapeHTML(task.name || task.title || 'Task')}</h3>
+                  <span class="inline-flex mt-1 text-[10px] font-semibold text-gray-400 bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5">Version ${this.getTaskVersion(task)}</span>
                 </div>
                 <div class="text-right shrink-0">
                   <div class="text-[10px] uppercase tracking-wider text-gray-400">Reward</div>
@@ -2195,7 +2220,7 @@
                 ` : `<div></div>`}
 
                 <button
-                  ${isSubmittable ? `onclick="App.openProofModal('${this.escapeAttr(String(task.id))}')"` : 'disabled'}
+                  ${isSubmittable ? `onclick="App.openProofModal('${this.escapeAttr(this.getTaskKey(task))}')"` : 'disabled'}
                   class="py-2.5 px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-1.5 transition ${
                     isSubmittable
                       ? 'bg-emerald-500 hover:bg-emerald-400 text-gray-950 active:scale-95'
@@ -2257,12 +2282,16 @@
         }
       },
 
-      openProofModal(taskId) {
-        const task = this.state.tasks.find(t => String(t.id) === String(taskId));
+      openProofModal(taskKey) {
+        const task = this.state.tasks.find(t =>
+          this.getTaskKey(t) === String(taskKey) ||
+          (String(t.id ?? t.task_id) === String(taskKey) && this.getTaskVersion(t) === 1)
+        );
         if (!task) return;
 
         BOT_BRIDGE.haptic('light');
-        document.getElementById('proofTaskIdInput').value = task.id;
+        document.getElementById('proofTaskIdInput').value = task.id ?? task.task_id;
+        document.getElementById('proofTaskVersionInput').value = this.getTaskVersion(task);
         document.getElementById('proofModalTaskTitle').textContent = task.name || task.title || 'Submit Proof';
         document.getElementById('proofModalInstructions').textContent = task.instructions || 'Upload a clear screenshot showing task completion.';
         document.getElementById('proofTextInput').value = '';
@@ -2373,6 +2402,7 @@
       async submitTaskProof(event) {
         event.preventDefault();
         const taskId = document.getElementById('proofTaskIdInput').value;
+        const taskVersion = Number(document.getElementById('proofTaskVersionInput').value || 1);
         const proofText = document.getElementById('proofTextInput').value.trim();
 
         const isTask5 = String(taskId) === '5';
@@ -2397,6 +2427,8 @@
         try {
           const payload = {
             task_id: taskId,
+            task_version: taskVersion,
+            version: taskVersion,
             proof_text: proofText,
             proof_image_base64: this.state.proofImageBase64
           };
@@ -2420,7 +2452,10 @@
           }
 
           // Mark Pending only after the Worker confirms the webhook accepted it.
-          const taskIndex = this.state.tasks.findIndex(t => String(t.id) === String(taskId));
+          const taskIndex = this.state.tasks.findIndex(t =>
+            String(t.id ?? t.task_id) === String(taskId) &&
+            this.getTaskVersion(t) === taskVersion
+          );
           if (taskIndex !== -1) {
             this.state.tasks[taskIndex].status = 'Pending';
           }
