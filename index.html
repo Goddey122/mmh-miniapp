@@ -1866,12 +1866,11 @@
       renderHome() {
         const { user, tasks, settings } = this.state;
 
-        // Corrected cumulative earnings display for this account only.
-        // Preserve the actual wallet balances used by withdrawal processing.
-        const isCorrectedEarningsAccount = String(user.id || '') === '7965620283';
-        const displayedTaskEarnings = isCorrectedEarningsAccount ? 1147 : user.task_earnings;
-        const displayedReferralEarnings = isCorrectedEarningsAccount ? 100 : this.getDisplayedReferralEarnings(user.referral_earnings);
-        const displayedLifetimeEarnings = isCorrectedEarningsAccount ? 1247 : user.lifetime_earnings;
+        // Always render live account values returned by ma_home.
+        // Never show account-specific fixed amounts while a sync is pending.
+        const displayedTaskEarnings = user.task_earnings;
+        const displayedReferralEarnings = this.getDisplayedReferralEarnings(user.referral_earnings);
+        const displayedLifetimeEarnings = user.lifetime_earnings;
 
         document.getElementById('homeTotalBalance').textContent = this.formatMoney(user.total_balance);
         document.getElementById('homeTaskEarnings').textContent = this.formatMoney(displayedTaskEarnings);
