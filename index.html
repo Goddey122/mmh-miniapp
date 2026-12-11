@@ -409,7 +409,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- SCREEN 2: TASKS (ma_tasks & mmh_platform_settings)                  -->
+    <!-- SCREEN 2: TASKS (ma_dynamic_tasks)                                    -->
     <!-- =================================================================== -->
     <section id="screen-tasks" class="screen-view space-y-4">
       <div class="flex items-center justify-between">
@@ -417,7 +417,7 @@
           <h2 class="text-lg font-bold text-white">Earning Tasks</h2>
           <p class="text-xs text-gray-400">Complete verified campaigns & submit proof</p>
         </div>
-        <button onclick="App.requestBotCommand('ma_tasks')" class="px-3 py-1.5 rounded-xl bg-gray-800 border border-gray-700 text-xs font-medium text-emerald-400 active:scale-95 transition">
+        <button onclick="App.requestBotCommand('ma_dynamic_tasks')" class="px-3 py-1.5 rounded-xl bg-gray-800 border border-gray-700 text-xs font-medium text-emerald-400 active:scale-95 transition">
           Refresh Tasks
         </button>
       </div>
@@ -1045,7 +1045,7 @@
       WEBHOOK_URL: 'https://mmh-api-bridge.goddeychinonso122.workers.dev',
       COMMANDS: {
         HOME: 'ma_home',
-        TASKS: 'ma_tasks',
+        TASKS: 'ma_dynamic_tasks',
         INVITE: 'ma_invite',
         BOARD: 'ma_board',
         SUBMIT_PROOF: 'ma_submit_proof',
@@ -1113,7 +1113,7 @@
       },
 
       /**
-       * Executes an existing bot command (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`, etc.)
+       * Executes an existing bot command (`ma_home`, `ma_dynamic_tasks`, `ma_invite`, `ma_board`, etc.)
        * via your Webhook API if configured, or dispatches via Telegram.WebApp.sendData().
        */
       async callBot(command, payload = {}, options = { allowSendDataFallback: false }) {
@@ -1274,7 +1274,7 @@
           bonus_eligible: null
         },
 
-        // Tasks — populated from `ma_tasks` & `mmh_platform_settings`
+        // Tasks — populated from the separate `ma_dynamic_tasks` endpoint
         tasks: [],
 
         // Referrals — populated from `ma_invite`
@@ -1677,7 +1677,7 @@
       },
 
       /**
-       * Syncs all 4 existing bot data commands (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
+       * Syncs HOME, the dynamic task list, INVITE and BOARD data commands
        */
       async syncAll(manual = false) {
         const syncIcon = document.getElementById('syncIcon');
@@ -1788,7 +1788,7 @@
       },
 
       /**
-       * Triggers a specific existing bot command (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
+       * Triggers a specific existing bot command (`ma_home`, `ma_dynamic_tasks`, `ma_invite`, `ma_board`)
        */
       async requestBotCommand(command) {
         BOT_BRIDGE.haptic('light');
@@ -2185,7 +2185,9 @@
         container.innerHTML = filtered.map(task => {
           const status = task.status || 'Active';
           const statusStyles = this.getTaskStatusBadge(status);
-          const isSubmittable = ['active', 'rejected'].includes(status.toLowerCase());
+          // This first rollout stage is display-only. Dynamic submission is added
+          // separately after the new task feed has been verified.
+          const isSubmittable = false;
 
           return `
             <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
@@ -2236,7 +2238,7 @@
                       : 'bg-gray-800/60 text-gray-500 cursor-not-allowed'
                   }"
                 >
-                  ${status.toLowerCase() === 'pending' ? 'Under Review' : status.toLowerCase() === 'approved' ? 'Completed' : status.toLowerCase() === 'paused' ? 'Paused' : 'Submit Proof'}
+                  ${status.toLowerCase() === 'pending' ? 'Under Review' : status.toLowerCase() === 'approved' ? 'Completed' : status.toLowerCase() === 'paused' ? 'Paused' : 'Submission Setup Next'}
                 </button>
               </div>
             </div>
