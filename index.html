@@ -415,7 +415,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-lg font-bold text-white">Earning Tasks</h2>
-          <p class="text-xs text-gray-400">Complete verified campaigns & submit proof</p>
+          <p class="text-xs text-gray-400">Browse available earning campaigns</p>
         </div>
         <button onclick="App.requestBotCommand('ma_dynamic_tasks')" class="px-3 py-1.5 rounded-xl bg-gray-800 border border-gray-700 text-xs font-medium text-emerald-400 active:scale-95 transition">
           Refresh Tasks
@@ -1318,7 +1318,7 @@
         // Render initial clean UI
         this.renderAll();
 
-        // Attempt live sync with bot commands (`ma_home`, `ma_tasks`, `ma_invite`, `ma_board`)
+        // Attempt live sync with bot commands (`ma_home`, `ma_dynamic_tasks`, `ma_invite`, `ma_board`)
         await this.syncAll(false);
       },
 
