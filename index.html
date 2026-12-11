@@ -2155,9 +2155,23 @@
       renderTasks() {
         const container = document.getElementById('tasksListContainer');
         const filter = this.state.taskFilter;
-        const filtered = filter === 'ALL'
-          ? this.state.tasks
-          : this.state.tasks.filter(t => (t.status || 'Active').toLowerCase() === filter.toLowerCase());
+        // New dynamic campaigns are the only records shown in All Tasks,
+        // Active, Pending, Rejected and Paused. Historical approved records
+        // from the legacy task system remain visible in the Approved tab.
+        const filtered = this.state.tasks.filter(task => {
+          const status = String(task.status || 'Active').toLowerCase();
+          const isDynamic = task.dynamic_task === true ||
+            task.task_type === 'dynamic' ||
+            String(task.id ?? task.task_id ?? '').startsWith('TASK_');
+
+          if (filter === 'ALL') return isDynamic;
+          if (filter === 'Active') return isDynamic && status === 'active';
+          if (filter === 'Pending') return isDynamic && status === 'pending';
+          if (filter === 'Approved') return status === 'approved';
+          if (filter === 'Rejected') return isDynamic && status === 'rejected';
+          if (filter === 'Paused') return isDynamic && status === 'paused';
+          return false;
+        });
 
         if (!filtered.length) {
           container.innerHTML = `
