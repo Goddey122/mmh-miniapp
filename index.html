@@ -1814,7 +1814,16 @@
           }
         } catch (err) {
           BOT_BRIDGE.haptic('error');
-          this.showToast(`Failed to execute ${command}`, 'error');
+          console.error('MMH command failed:', command, err);
+
+          const detail = err && err.message
+            ? err.message
+            : String(err || 'Unknown error');
+
+          this.showToast(
+            `Failed: ${command} — ${detail.slice(0, 180)}`,
+            'error'
+          );
         }
       },
 
