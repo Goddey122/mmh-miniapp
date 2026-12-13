@@ -1049,6 +1049,7 @@
         INVITE: 'ma_invite',
         BOARD: 'ma_board',
         SUBMIT_PROOF: 'ma_submit_proof',
+        SUBMIT_DYNAMIC_PROOF: 'ma_submit_dynamic_proof',
         CLAIM_BONUS: 'ma_claim_bonus',
         WITHDRAW: 'ma_withdraw',
         AD_START: 'ma_ad_start',
@@ -2198,9 +2199,11 @@
         container.innerHTML = filtered.map(task => {
           const status = task.status || 'Active';
           const statusStyles = this.getTaskStatusBadge(status);
-          // This first rollout stage is display-only. Dynamic submission is added
-          // separately after the new task feed has been verified.
-          const isSubmittable = false;
+          const taskIdValue = String(task.id ?? task.task_id ?? '');
+          const isDynamicTask = task.dynamic_task === true ||
+            task.task_type === 'dynamic' ||
+            taskIdValue.startsWith('TASK_');
+          const isSubmittable = isDynamicTask && status.toLowerCase() === 'active';
 
           return `
             <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
@@ -2234,8 +2237,8 @@
               ` : ''}
 
               <div class="grid grid-cols-2 gap-2.5 pt-1">
-                ${task.link ? `
-                  <button onclick="BOT_BRIDGE.openExternalLink('${this.escapeAttr(task.link)}')" class="py-2.5 px-3 rounded-2xl bg-gray-800 hover:bg-gray-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                ${(task.task_link || task.link) ? `
+                  <button onclick="BOT_BRIDGE.openExternalLink('${this.escapeAttr(task.task_link || task.link)}')" class="py-2.5 px-3 rounded-2xl bg-gray-800 hover:bg-gray-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
                     <span>Open Link</span>
                     <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
@@ -2251,7 +2254,7 @@
                       : 'bg-gray-800/60 text-gray-500 cursor-not-allowed'
                   }"
                 >
-                  ${status.toLowerCase() === 'pending' ? 'Under Review' : status.toLowerCase() === 'approved' ? 'Completed' : status.toLowerCase() === 'paused' ? 'Paused' : 'Submission Setup Next'}
+                  ${status.toLowerCase() === 'pending' ? 'Under Review' : status.toLowerCase() === 'approved' ? 'Completed' : status.toLowerCase() === 'paused' ? 'Paused' : 'Submit Proof'}
                 </button>
               </div>
             </div>
@@ -2461,8 +2464,13 @@
             payload.proof_dashboard_base64 = this.state.proofDashboardBase64;
           }
 
+          const isDynamicTask = String(taskId).startsWith('TASK_');
+          const submitCommand = isDynamicTask
+            ? API_CONFIG.COMMANDS.SUBMIT_DYNAMIC_PROOF
+            : API_CONFIG.COMMANDS.SUBMIT_PROOF;
+
           const result = await BOT_BRIDGE.callBot(
-            API_CONFIG.COMMANDS.SUBMIT_PROOF,
+            submitCommand,
             payload,
             { allowSendDataFallback: true }
           );
