@@ -1547,8 +1547,12 @@
         if (Array.isArray(data.tasks)) {
           this.state.tasks = data.tasks.map(task => {
             const version = Number(task.version ?? task.task_version ?? 1);
+            // Dynamic task records store the destination as task_link.
+            // Normalize it to the existing card field while accepting legacy link.
+            const taskLink = String(task.task_link ?? task.link ?? '').trim();
             return {
               ...task,
+              link: taskLink,
               version: Number.isFinite(version) && version > 0 ? version : 1
             };
           });
