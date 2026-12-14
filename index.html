@@ -2198,12 +2198,12 @@
           const status = task.status || 'Active';
           const statusStyles = this.getTaskStatusBadge(status);
           const taskIdValue = String(task.id ?? task.task_id ?? '');
-          // Public display numbering is separate from the immutable backend task ID.
-          // CardSale keeps its existing internal ID so submissions/history remain linked.
+          // One task ID only: display the internal ID.
+          // CardSale alone keeps its existing Mini App display exception.
           const displayTaskId = String(
-            task.display_task_id ||
-            task.public_task_id ||
-            (taskIdValue === 'TASK_5302203230_13653' ? 'TASK_00002' : taskIdValue)
+            taskIdValue === 'TASK_5302203230_13653'
+              ? 'TASK_00002'
+              : taskIdValue
           );
           const isDynamicTask = task.dynamic_task === true ||
             task.task_type === 'dynamic' ||
