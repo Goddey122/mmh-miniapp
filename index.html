@@ -997,8 +997,7 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
         </svg>
-        <span class="text-[10px] font-medium mt-0.5">Tasks</span>
-      </button>
+        <span class="text-[10px] font-medium mt-0.5">Tasks</span>      </button>
 
       <button onclick="App.navigate('referrals')" data-nav="referrals" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1997,8 +1996,7 @@
 
         const close = document.getElementById('telegramAdGuideClose');
         if (close) close.addEventListener('click', () => guide.remove(), { once: true });
-        clearTimeout(this._telegramAdGuideTimer);
-        this._telegramAdGuideTimer = setTimeout(() => {
+        clearTimeout(this._telegramAdGuideTimer);        this._telegramAdGuideTimer = setTimeout(() => {
           const current = document.getElementById('telegramAdGuide');
           if (current) current.remove();
         }, 8000);
@@ -2213,7 +2211,7 @@
                     ${this.escapeHTML(status)}
                   </span>
                   <h3 class="text-base font-bold text-white mt-1.5">${this.escapeHTML(task.name || task.title || 'Task')}</h3>
-                  <span class="inline-flex mt-1 text-[10px] font-semibold text-gray-400 bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5">Version ${this.getTaskVersion(task)}</span>
+                  <span class="inline-flex mt-1 text-[10px] font-semibold text-gray-400 bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5">Task ID: ${this.escapeHTML(taskIdValue || "Unavailable")}</span>
                 </div>
                 <div class="text-right shrink-0">
                   <div class="text-[10px] uppercase tracking-wider text-gray-400">Reward</div>
@@ -2997,8 +2995,7 @@
         this.showTelegramAdGuide();
 
         this.showToast(
-          started.message ||
-            (Number(started.required) > 0
+          started.message ||            (Number(started.required) > 0
               ? 'Continue the reward adverts in your Telegram bot chat, then return here.'
               : 'Your reward-ad session is being prepared in your Telegram bot chat.'),
           'warning'
@@ -3997,8 +3994,7 @@
 
         // Some Telegram/WebView versions signal app switching through blur
         // rather than visibilitychange/pagehide.
-        window.addEventListener('blur', () => {
-          try {
+        window.addEventListener('blur', () => {          try {
             if (localStorage.getItem(this.pendingKey) === '1') {
               localStorage.setItem(this.hiddenKey, '1');
             }
