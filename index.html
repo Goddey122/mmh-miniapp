@@ -3631,13 +3631,27 @@
 
         const amountColor = isDebit ? 'text-rose-400' : 'text-emerald-400';
         const prefix = isDebit ? '-' : '+';
-        const transactionLabel = tx.transaction ||
-          (isDebit ? 'Debit' : (tx.type || 'Credit'));
-        const wallet = tx.wallet ||
-          (source.includes('referral') ? 'Referral Wallet' :
-            source.includes('task') ? 'Task Wallet' : 'Wallet');
         const reference = tx.reference || tx.ref || tx.request_reference || '';
-        const title = tx.description || tx.source || transactionLabel || 'Account Transaction';
+        const referralText = [
+          tx.type, tx.transaction, tx.source, tx.description, tx.wallet, tx.category
+        ].map(value => String(value || '').toLowerCase()).join(' ');
+        const isReferralReward =
+          Number(tx.amount) > 0 &&
+          (
+            referralText.includes('referral') ||
+            String(reference).toLowerCase().startsWith('referral-') ||
+            String(reference).toLowerCase().startsWith('ref-')
+          );
+        const transactionLabel = isReferralReward
+          ? 'Referral Reward'
+          : (tx.transaction || (isDebit ? 'Debit' : (tx.type || 'Credit')));
+        const wallet = tx.wallet ||
+          (isReferralReward ? 'Referral Wallet' :
+            source.includes('referral') ? 'Referral Wallet' :
+            source.includes('task') ? 'Task Wallet' : 'Wallet');
+        const title = isReferralReward
+          ? 'Referral Reward'
+          : (tx.description || tx.source || transactionLabel || 'Account Transaction');
         let dateTime = '';
 
         // Use saved Nigerian date/time for every transaction category.
