@@ -1054,7 +1054,7 @@
         AD_START: 'ma_ad_start',
         AD_STATUS: 'ma_ad_status',
         RANDOM_AD: 'ma_random_ad',
-        VIEW_TASK1_EXAMPLE: 'ma_view_task1_example'
+        VIEW_TASK_EXAMPLE: 'ma_view_task1_example'
       }
     };
 
@@ -2229,9 +2229,14 @@
               <p class="text-xs text-gray-300 leading-relaxed bg-gray-950/70 p-3 rounded-2xl border border-gray-800/80">
                 ${this.escapeHTML(task.instructions || 'Follow the registration link and submit valid proof.')}
               </p>
-              ${String(task.id) === '1' ? `
-                <button type="button" onclick="App.viewTask1ProofExample(this)" class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
-                  View example
+              ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
+                <button type="button" onclick="App.viewTaskProofExample(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"></path>
+                  </svg>
+                  View Example Proof
                 </button>
               ` : ''}
 
@@ -2267,8 +2272,13 @@
         }).join('');
       },
 
-      async viewTask1ProofExample(button) {
+      async viewTaskProofExample(button, taskId) {
         if (button && button.disabled) return;
+        const selectedTaskId = String(taskId || '').trim();
+        if (!selectedTaskId) {
+          this.showToast('Task ID is missing. Please refresh and try again.', 'error');
+          return;
+        }
         if (button) {
           button.disabled = true;
           button.textContent = 'Sending example...';
@@ -2276,8 +2286,8 @@
 
         try {
           const result = await BOT_BRIDGE.callBot(
-            API_CONFIG.COMMANDS.VIEW_TASK1_EXAMPLE,
-            {},
+            API_CONFIG.COMMANDS.VIEW_TASK_EXAMPLE,
+            { task_id: selectedTaskId },
             { allowSendDataFallback: false }
           );
 
@@ -2286,14 +2296,14 @@
           }
 
           BOT_BRIDGE.haptic('success');
-          this.showToast('Proof example sent to your Telegram chat.');
+          this.showToast('Example proof sent to your private Telegram chat.');
         } catch (err) {
           BOT_BRIDGE.haptic('error');
           this.showToast(err.message || 'Unable to send the proof example. Please try again.', 'error');
         } finally {
           if (button) {
             button.disabled = false;
-            button.textContent = 'View example';
+            button.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"></path></svg> View Example Proof';
           }
         }
       },
