@@ -2167,11 +2167,11 @@
       renderTasks() {
         const container = document.getElementById('tasksListContainer');
         const filter = this.state.taskFilter;
-        // New dynamic campaigns are the only records shown in All Tasks,
-        // Active, Pending, Rejected and Paused. Historical approved records
-        // from the legacy task system remain visible in the Approved tab.
+        // Dynamic campaigns are shown in the dynamic task tabs.
+        // User completion/rejection state is kept separate from task availability.
         const filtered = this.state.tasks.filter(task => {
           const status = String(task.status || 'Active').toLowerCase();
+          const taskStatus = String(task.task_status || '').toLowerCase();
           const isDynamic = task.dynamic_task === true ||
             task.task_type === 'dynamic' ||
             String(task.id ?? task.task_id ?? '').startsWith('TASK_');
@@ -2181,7 +2181,7 @@
           if (filter === 'Pending') return isDynamic && status === 'pending';
           if (filter === 'Approved') return status === 'approved';
           if (filter === 'Rejected') return isDynamic && status === 'rejected';
-          if (filter === 'Paused') return isDynamic && status === 'paused';
+          if (filter === 'Paused') return isDynamic && (taskStatus === 'paused' || status === 'paused');
           return false;
         });
 
@@ -2195,7 +2195,10 @@
         }
 
         container.innerHTML = filtered.map(task => {
-          const status = task.status || 'Active';
+          const status = String(task.status || 'Active');
+          const normalizedStatus = status.toLowerCase();
+          const taskStatus = String(task.task_status || '').toLowerCase();
+          const isPaused = taskStatus === 'paused' || normalizedStatus === 'paused';
           const statusStyles = this.getTaskStatusBadge(status);
           const taskIdValue = String(task.id ?? task.task_id ?? '');
           // One task ID only: display the internal ID.
@@ -2208,7 +2211,23 @@
           const isDynamicTask = task.dynamic_task === true ||
             task.task_type === 'dynamic' ||
             taskIdValue.startsWith('TASK_');
-          const isSubmittable = isDynamicTask && status.toLowerCase() === 'active';
+
+          // The server's availability decision is authoritative.
+          // Rejected users may retry only when can_retry and available are true.
+          const canRetry = task.can_retry === true;
+          const isSubmittable = isDynamicTask &&
+            task.available === true &&
+            !isPaused &&
+            (normalizedStatus === 'active' || (normalizedStatus === 'rejected' && canRetry));
+          const canOpenTaskLink = task.available === true && !isPaused;
+
+          const submitButtonLabel =
+            normalizedStatus === 'pending' ? 'Under Review' :
+            normalizedStatus === 'approved' ? 'Completed' :
+            isPaused ? 'Paused' :
+            normalizedStatus === 'rejected'
+              ? (canRetry ? 'Retry Submission' : 'Retry Limit Reached')
+              : 'Submit Proof';
 
           return `
             <div class="bg-gray-900 border border-gray-800 rounded-3xl p-4 space-y-3">
@@ -2217,6 +2236,7 @@
                   <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusStyles}">
                     ${this.escapeHTML(status)}
                   </span>
+                  ${isPaused && normalizedStatus !== 'paused' ? '<span class="inline-flex ml-1 items-center px-2 py-0.5 rounded-full text-[10px] font-bold border bg-gray-800 text-gray-400 border-gray-700">Paused</span>' : ''}
                   <h3 class="text-base font-bold text-white mt-1.5">${this.escapeHTML(task.name || task.title || 'Task')}</h3>
                   <span class="inline-flex mt-1 text-[10px] font-semibold text-gray-400 bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5">Task ID: ${this.escapeHTML(displayTaskId || "Unavailable")}</span>
                 </div>
@@ -2248,9 +2268,9 @@
 
               <div class="grid grid-cols-2 gap-2.5 pt-1">
                 ${(task.task_link || task.link) ? `
-                  <button onclick="BOT_BRIDGE.openExternalLink('${this.escapeAttr(task.task_link || task.link)}')" class="py-2.5 px-3 rounded-2xl bg-gray-800 hover:bg-gray-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                  <button ${canOpenTaskLink ? `onclick="BOT_BRIDGE.openExternalLink('${this.escapeAttr(task.task_link || task.link)}')"` : 'disabled'} class="py-2.5 px-3 rounded-2xl ${canOpenTaskLink ? 'bg-gray-800 hover:bg-gray-700 text-white active:scale-95' : 'bg-gray-800/50 text-gray-500 cursor-not-allowed'} font-semibold text-xs flex items-center justify-center gap-1.5 transition">
                     <span>Open Link</span>
-                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg class="w-3.5 h-3.5 ${canOpenTaskLink ? 'text-emerald-400' : 'text-gray-500'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </button>
@@ -2264,7 +2284,7 @@
                       : 'bg-gray-800/60 text-gray-500 cursor-not-allowed'
                   }"
                 >
-                  ${status.toLowerCase() === 'pending' ? 'Under Review' : status.toLowerCase() === 'approved' ? 'Completed' : status.toLowerCase() === 'paused' ? 'Paused' : 'Submit Proof'}
+                  ${submitButtonLabel}
                 </button>
               </div>
             </div>
