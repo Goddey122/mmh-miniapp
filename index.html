@@ -3642,10 +3642,12 @@
             String(reference).toLowerCase().startsWith('referral-') ||
             String(reference).toLowerCase().startsWith('ref-')
           );
-        const referralReferenceMatch = String(reference).match(/^REFERRAL-(\d+)$/i);
+        const referralReferenceText = String(reference);
+        const referredIdFromReference = referralReferenceText.toLowerCase().startsWith('referral-')
+          ? referralReferenceText.slice('REFERRAL-'.length).trim()
+          : '';
         const referredUserId = tx.referred_user_id || tx.referredUserId ||
-          tx.referral_user_id || tx.invited_user_id ||
-          (referralReferenceMatch ? referralReferenceMatch[1] : '');
+          tx.referral_user_id || tx.invited_user_id || referredIdFromReference;
         const referralTitle = referredUserId
           ? `Referral Commission for user ${referredUserId}`
           : 'Referral Commission';
