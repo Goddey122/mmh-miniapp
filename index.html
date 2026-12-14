@@ -3642,15 +3642,22 @@
             String(reference).toLowerCase().startsWith('referral-') ||
             String(reference).toLowerCase().startsWith('ref-')
           );
+        const referralReferenceMatch = String(reference).match(/^REFERRAL-(\\d+)$/i);
+        const referredUserId = tx.referred_user_id || tx.referredUserId ||
+          tx.referral_user_id || tx.invited_user_id ||
+          (referralReferenceMatch ? referralReferenceMatch[1] : '');
+        const referralTitle = referredUserId
+          ? `Referral Commission for user ${referredUserId}`
+          : 'Referral Commission';
         const transactionLabel = isReferralReward
-          ? 'Referral Reward'
+          ? referralTitle
           : (tx.transaction || (isDebit ? 'Debit' : (tx.type || 'Credit')));
         const wallet = tx.wallet ||
           (isReferralReward ? 'Referral Wallet' :
             source.includes('referral') ? 'Referral Wallet' :
             source.includes('task') ? 'Task Wallet' : 'Wallet');
         const title = isReferralReward
-          ? 'Referral Reward'
+          ? referralTitle
           : (tx.description || tx.source || transactionLabel || 'Account Transaction');
         let dateTime = '';
 
