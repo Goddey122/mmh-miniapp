@@ -295,41 +295,53 @@
         </div>
       </div>
 
-      <!-- Daily Bonus & Available Tasks Status Strip -->
-      <div class="grid grid-cols-2 gap-3">
+      <!-- Daily Bonus, Extra Income & Available Tasks -->
+      <div class="grid grid-cols-3 gap-2">
         <!-- Daily Bonus Quick Card -->
-        <button onclick="App.navigate('bonus')" class="gold-gradient rounded-2xl p-3.5 text-left active:scale-[0.98] transition flex flex-col justify-between">
+        <button onclick="App.navigate('bonus')" class="gold-gradient rounded-2xl p-2.5 text-left active:scale-[0.98] transition flex min-w-0 flex-col justify-between">
           <div class="flex items-center justify-between w-full mb-2">
-            <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+            <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
               </svg>
             </div>
-            <span id="homeBonusStatusPill" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
-              Checking...
-            </span>
+            <span id="homeBonusStatusPill" class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-300">Checking...</span>
           </div>
           <div>
-            <div class="text-xs font-bold text-white">Daily Bonus</div>
-            <div id="homeBonusRewardSub" class="text-[11px] text-amber-300/90 font-mono mt-0.5">Tap to view</div>
+            <div class="text-[11px] font-bold text-white leading-tight">Daily Bonus</div>
+            <div id="homeBonusRewardSub" class="text-[10px] text-amber-300/90 font-mono mt-0.5">Tap to view</div>
+          </div>
+        </button>
+
+        <!-- Extra Income Quick Card -->
+        <button onclick="App.navigate('extra-income')" class="bg-purple-950/60 border border-purple-500/40 rounded-2xl p-2.5 text-left active:scale-[0.98] transition flex min-w-0 flex-col justify-between">
+          <div class="flex items-center justify-between w-full mb-2">
+            <div class="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 1.343-3 3v1H7a2 2 0 00-2 2v3h14v-3a2 2 0 00-2-2h-2v-1c0-1.657-1.343-3-3-3zm0 0V5m-4 3l-2-2m10 2l2-2M4 21h16" />
+              </svg>
+            </div>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-200">NEW</span>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-white leading-tight">Extra Income</div>
+            <div class="text-[10px] text-purple-200/80 mt-0.5">Group rewards</div>
           </div>
         </button>
 
         <!-- Available Tasks Quick Card -->
-        <button onclick="App.navigate('tasks')" class="bg-gray-900/90 border border-gray-800 rounded-2xl p-3.5 text-left active:scale-[0.98] transition flex flex-col justify-between">
+        <button onclick="App.navigate('tasks')" class="bg-gray-900/90 border border-gray-800 rounded-2xl p-2.5 text-left active:scale-[0.98] transition flex min-w-0 flex-col justify-between">
           <div class="flex items-center justify-between w-full mb-2">
-            <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
-            <span id="homeAvailableTasksCount" class="text-xs font-bold font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-              0
-            </span>
+            <span id="homeAvailableTasksCount" class="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">0</span>
           </div>
           <div>
-            <div class="text-xs font-bold text-white">Available Tasks</div>
-            <div class="text-[11px] text-gray-400 mt-0.5">Active campaigns</div>
+            <div class="text-[11px] font-bold text-white leading-tight">Available Tasks</div>
+            <div class="text-[10px] text-gray-400 mt-0.5">Active tasks</div>
           </div>
         </button>
       </div>
@@ -569,6 +581,18 @@
         </button>
       </div>
 
+      <!-- ₦300 Referral Reward Announcement -->
+      <div class="rounded-3xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/15 via-gray-900 to-amber-500/10 p-4 space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Referral Reward</div>
+            <div class="text-3xl font-extrabold font-mono text-white mt-1">₦300 <span class="text-sm font-bold text-emerald-300">per qualified referral</span></div>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center text-2xl">🎁</div>
+        </div>
+        <p class="text-xs leading-relaxed text-gray-200">Invite a friend and earn <strong class="text-emerald-300">₦300</strong> when they complete <strong class="text-white">2 qualifying tasks</strong>. The reward is credited after they meet the qualification requirement—not immediately when they register.</p>
+      </div>
+
       <!-- Referral Earnings & Stats Grid -->
       <div class="gold-gradient rounded-3xl p-5">
         <div class="text-xs font-medium text-amber-300/90 uppercase tracking-wider">Total Referral Earnings</div>
@@ -644,6 +668,38 @@
         <p id="referralRuleText" class="text-xs text-gray-400 leading-relaxed">
           Loading qualification rule from mmh_platform_settings...
         </p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- EXTRA INCOME SCREEN (separate from normal tasks)                   -->
+    <!-- =================================================================== -->
+    <section id="screen-extra-income" class="screen-view space-y-4">
+      <div class="flex items-center gap-3">
+        <button onclick="App.navigate('home')" aria-label="Back to Home" class="w-9 h-9 rounded-xl bg-gray-800 border border-gray-700 text-gray-200 flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <div>
+          <h2 class="text-lg font-bold text-white">Extra Income</h2>
+          <p class="text-xs text-gray-400">Earn by joining featured Telegram groups</p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl border border-purple-500/30 bg-gradient-to-br from-purple-500/15 via-gray-900 to-gray-900 p-5 space-y-2">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">💰</span>
+          <h3 class="text-sm font-bold text-white">Extra Income Opportunities</h3>
+        </div>
+        <p class="text-xs leading-relaxed text-gray-300">Join the listed Telegram group, follow its instructions, and submit a screenshot as proof. Each approved member earns the displayed reward in their Task Wallet.</p>
+        <p class="text-[10px] text-purple-200/80">These opportunities are separate from normal tasks and do not count toward referral qualification.</p>
+      </div>
+
+      <div id="extraIncomeOpportunities" class="space-y-3">
+        <div class="rounded-3xl border border-gray-800 bg-gray-900/70 p-6 text-center space-y-2">
+          <div class="text-3xl">📣</div>
+          <h3 class="text-sm font-bold text-white">Opportunities Feed Not Connected Yet</h3>
+          <p class="text-xs leading-relaxed text-gray-400">The Extra Income page is in place. Its live group-opportunity list will appear here after the separate read-only backend feed is connected.</p>
+        </div>
       </div>
     </section>
 
@@ -1904,7 +1960,7 @@
       },
 
       async navigate(screenName) {
-        const gatedScreens = ['tasks', 'referrals', 'leaderboard', 'about', 'withdraw', 'history'];
+        const gatedScreens = ['tasks', 'referrals', 'leaderboard', 'about', 'withdraw', 'history', 'extra-income'];
 
         // Require one TBC-verified reward advert before opening these sections.
         // The gate uses its own purpose and does not replace Daily Bonus or
