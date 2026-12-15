@@ -2209,7 +2209,7 @@
           deliveryError = String(error && error.message || error);
           // This exact router error is returned after the receiver has already
           // delivered the proof to the Telegram review group.
-          if (/HTTP 502:\\s*Extra Income router error/i.test(deliveryError)) {
+          if (/HTTP 502:\s*Extra Income router error/i.test(deliveryError)) {
             confirmedDelivered = true;
           }
         }
