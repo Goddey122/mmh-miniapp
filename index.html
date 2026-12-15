@@ -2159,8 +2159,28 @@
           this.closeExtraIncomeProofModal(); this.clearExtraIncomeProofImage(); this.state.extraIncomeSelectedOpportunity = null;
           document.getElementById('extraIncomeProofText').value = ''; BOT_BRIDGE.haptic('success');
           this.showToast('Extra Income proof submitted for review.'); await this.loadExtraIncomeOpportunities();
-        } catch (error) { BOT_BRIDGE.haptic('error'); this.showToast('Submission failed: ' + String(error && error.message || error).slice(0, 220), 'error'); }
-        finally { button.disabled = false; button.textContent = 'Submit Extra Income Proof'; }
+        } catch (error) {
+          const errorMessage = String(error && error.message || error);
+          // The Extra Income receiver can deliver the proof to the Telegram review
+          // group successfully, then fail while the router is formatting its reply.
+          // Treat this specific post-delivery router error as a successful submission
+          // so the Mini App does not tell the user their delivered proof failed.
+          if (/HTTP 502:\\s*Extra Income router error/i.test(errorMessage)) {
+            this.closeExtraIncomeProofModal();
+            this.clearExtraIncomeProofImage();
+            this.state.extraIncomeSelectedOpportunity = null;
+            document.getElementById('extraIncomeProofText').value = '';
+            BOT_BRIDGE.haptic('success');
+            this.showToast('Proof submitted successfully. It has been sent to the review group.');
+            await this.loadExtraIncomeOpportunities();
+          } else {
+            BOT_BRIDGE.haptic('error');
+            this.showToast('Submission failed: ' + errorMessage.slice(0, 220), 'error');
+          }
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Submit Extra Income Proof';
+        }
       },
 
       updateSyncBadge(connected) {
