@@ -1400,6 +1400,7 @@
         extraIncomeError: '',
         extraIncomeSelectedOpportunity: null,
         extraIncomeProofImageBase64: null,
+        extraIncomeLocalPending: {},
 
         // Referrals — populated from `ma_invite`
         referrals: {
@@ -1982,13 +1983,23 @@
             throw new Error(response?.error || 'The Extra Income feed returned an invalid response.');
           }
 
-          this.state.extraIncomeOpportunities = response.opportunities.filter(item =>
-            item &&
-            typeof item === 'object' &&
-            String(item.status || '').toLowerCase() === 'open' &&
-            item.available === true &&
-            Number(item.remaining_slots) > 0
-          );
+          this.state.extraIncomeOpportunities = response.opportunities
+            .filter(item =>
+              item &&
+              typeof item === 'object' &&
+              String(item.status || '').toLowerCase() === 'open' &&
+              item.available === true &&
+              Number(item.remaining_slots) > 0
+            )
+            .map(item => {
+              const id = String(item.opportunity_id || item.id || '').trim();
+              // Keep a confirmed submission visibly pending if the feed response
+              // omits the per-user status. A real backend status always wins.
+              if (id && this.state.extraIncomeLocalPending[id] && !item.user_status) {
+                return { ...item, user_status: 'pending', status_label: 'Under Review', can_submit: false };
+              }
+              return item;
+            });
 
           this.renderExtraIncomeOpportunities();
           if (showNotice) {
@@ -2042,6 +2053,12 @@
           const target = Math.max(0, Number(item.target_members) || 0);
           const approved = Math.max(0, Number(item.approved_count) || 0);
           const pending = Math.max(0, Number(item.pending_count) || 0);
+          const userStatus = String(item.user_status || item.status_for_user || '').toLowerCase();
+          const underReview = userStatus === 'pending' || userStatus === 'submitting';
+          const approvedForUser = userStatus === 'approved';
+          const terminallyRejected = userStatus === 'terminal_rejected' || userStatus === 'rejected_final';
+          const canSubmit = item.can_submit !== false && !underReview && !approvedForUser && !terminallyRejected;
+          const submitLabel = underReview ? 'Under Review' : approvedForUser ? 'Approved' : terminallyRejected ? 'Submission Limit Reached' : 'Submit Proof';
           let groupLink = '';
           try {
             const parsedLink = new URL(String(item.group_link || '').trim());
@@ -2069,7 +2086,7 @@
                 ${groupLink
                   ? `<a href="${this.escapeAttr(groupLink)}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 rounded-xl bg-purple-600 hover:bg-purple-500 px-2.5 py-3 text-center text-[11px] sm:text-xs font-extrabold text-white">Open Opportunity</a>`
                   : '<div class="flex-1 min-w-0 rounded-xl bg-gray-800 px-2 py-3 text-center text-[11px] text-gray-400">Link unavailable</div>'}
-                <button type="button" onclick="App.openExtraIncomeProofModal('${this.escapeAttr(item.opportunity_id || item.id || '')}')" class="flex-1 min-w-0 rounded-xl bg-emerald-500 px-2.5 py-3 text-center text-[11px] sm:text-xs font-extrabold text-gray-950">Submit Proof</button>
+                <button type="button" ${canSubmit ? `onclick="App.openExtraIncomeProofModal('${this.escapeAttr(item.opportunity_id || item.id || '')}')"` : 'disabled'} class="flex-1 min-w-0 rounded-xl px-2.5 py-3 text-center text-[11px] sm:text-xs font-extrabold ${canSubmit ? 'bg-emerald-500 text-gray-950' : 'bg-gray-700 text-gray-300 cursor-not-allowed'}">${submitLabel}</button>
               </div>
             </article>`;
         }).join('');
@@ -2100,6 +2117,11 @@
         const id = String(opportunityId || '').trim();
         const opportunity = this.state.extraIncomeOpportunities.find(item => String(item.opportunity_id || item.id || '').trim() === id);
         if (!opportunity) { this.showToast('Opportunity not found. Refresh and try again.', 'error'); return; }
+        const userStatus = String(opportunity.user_status || opportunity.status_for_user || '').toLowerCase();
+        if (opportunity.can_submit === false || ['pending', 'submitting', 'approved', 'terminal_rejected', 'rejected_final'].includes(userStatus)) {
+          this.showToast(userStatus === 'pending' || userStatus === 'submitting' ? 'Your proof is Under Review. Please wait for the review decision.' : userStatus === 'approved' ? 'This opportunity has already been approved for you.' : 'You have used all submission attempts for this opportunity.', 'warning');
+          return;
+        }
         if (String(opportunity.status || '').toLowerCase() !== 'open' || opportunity.available !== true || Number(opportunity.remaining_slots) <= 0) { this.showToast('This opportunity is no longer accepting submissions.', 'warning'); void this.loadExtraIncomeOpportunities(); return; }
         this.state.extraIncomeSelectedOpportunity = opportunity;
         this.clearExtraIncomeProofImage();
@@ -2145,42 +2167,75 @@
 
       async submitExtraIncomeProof(event) {
         event.preventDefault();
-        const opportunity = this.state.extraIncomeSelectedOpportunity; const user = BOT_BRIDGE.getUser();
+        const opportunity = this.state.extraIncomeSelectedOpportunity;
+        const user = BOT_BRIDGE.getUser();
         const proofText = document.getElementById('extraIncomeProofText').value.trim();
         if (!opportunity) { this.showToast('Please reopen the opportunity and try again.', 'error'); return; }
+        const currentStatus = String(opportunity.user_status || opportunity.status_for_user || '').toLowerCase();
+        if (opportunity.can_submit === false || ['pending', 'submitting', 'approved', 'terminal_rejected', 'rejected_final'].includes(currentStatus)) {
+          this.showToast('This opportunity is not accepting another proof from your account right now.', 'warning');
+          return;
+        }
         if (!proofText) { this.showToast('Please enter proof details.', 'warning'); return; }
         if (!this.state.extraIncomeProofImageBase64) { this.showToast('Please upload your screenshot proof.', 'warning'); return; }
         if (!user || !user.id) { this.showToast('Telegram user information is unavailable. Reopen the Mini App from Telegram.', 'error'); return; }
-        const button = document.getElementById('extraIncomeProofSubmitBtn'); button.disabled = true; button.textContent = 'Sending proof…';
+
+        const button = document.getElementById('extraIncomeProofSubmitBtn');
+        button.disabled = true;
+        button.textContent = 'Sending proof…';
+        let confirmedDelivered = false;
+        let deliveryError = '';
+
         try {
-          const payload = { opportunity_id: String(opportunity.opportunity_id || opportunity.id || ''), proof_text: proofText, proof_image_base64: this.state.extraIncomeProofImageBase64, telegram_first_name: user.first_name || '', telegram_last_name: user.last_name || '', telegram_username: user.username || '' };
-          const result = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.SUBMIT_EXTRA_INCOME, payload, { allowSendDataFallback: false, timeoutMs: 45000 });
-          if (!result || result.ok !== true) throw new Error(result && result.error ? result.error : 'The bot did not confirm receipt of your Extra Income proof.');
-          this.closeExtraIncomeProofModal(); this.clearExtraIncomeProofImage(); this.state.extraIncomeSelectedOpportunity = null;
-          document.getElementById('extraIncomeProofText').value = ''; BOT_BRIDGE.haptic('success');
-          this.showToast('Extra Income proof submitted for review.'); await this.loadExtraIncomeOpportunities();
-        } catch (error) {
-          const errorMessage = String(error && error.message || error);
-          // The Extra Income receiver can deliver the proof to the Telegram review
-          // group successfully, then fail while the router is formatting its reply.
-          // Treat this specific post-delivery router error as a successful submission
-          // so the Mini App does not tell the user their delivered proof failed.
-          if (/HTTP 502:\\s*Extra Income router error/i.test(errorMessage)) {
-            this.closeExtraIncomeProofModal();
-            this.clearExtraIncomeProofImage();
-            this.state.extraIncomeSelectedOpportunity = null;
-            document.getElementById('extraIncomeProofText').value = '';
-            BOT_BRIDGE.haptic('success');
-            this.showToast('Proof submitted successfully. It has been sent to the review group.');
-            await this.loadExtraIncomeOpportunities();
-          } else {
-            BOT_BRIDGE.haptic('error');
-            this.showToast('Submission failed: ' + errorMessage.slice(0, 220), 'error');
+          const opportunityId = String(opportunity.opportunity_id || opportunity.id || '');
+          const payload = {
+            opportunity_id: opportunityId,
+            proof_text: proofText,
+            proof_image_base64: this.state.extraIncomeProofImageBase64,
+            telegram_first_name: user.first_name || '',
+            telegram_last_name: user.last_name || '',
+            telegram_username: user.username || ''
+          };
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.SUBMIT_EXTRA_INCOME,
+            payload,
+            { allowSendDataFallback: false, timeoutMs: 45000 }
+          );
+          if (!result || result.ok !== true) {
+            throw new Error(result && result.error ? result.error : 'The bot did not confirm receipt of your Extra Income proof.');
           }
-        } finally {
-          button.disabled = false;
-          button.textContent = 'Submit Extra Income Proof';
+          confirmedDelivered = true;
+        } catch (error) {
+          deliveryError = String(error && error.message || error);
+          // This exact router error is returned after the receiver has already
+          // delivered the proof to the Telegram review group.
+          if (/HTTP 502:\\s*Extra Income router error/i.test(deliveryError)) {
+            confirmedDelivered = true;
+          }
         }
+
+        if (confirmedDelivered) {
+          const opportunityId = String(opportunity.opportunity_id || opportunity.id || '');
+          this.state.extraIncomeLocalPending[opportunityId] = true;
+          opportunity.user_status = 'pending';
+          opportunity.status_label = 'Under Review';
+          opportunity.can_submit = false;
+          this.renderExtraIncomeOpportunities();
+
+          this.closeExtraIncomeProofModal();
+          this.clearExtraIncomeProofImage();
+          this.state.extraIncomeSelectedOpportunity = null;
+          document.getElementById('extraIncomeProofText').value = '';
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Proof submitted successfully. Status: Under Review. Your proof has been sent to the review group.');
+          await this.loadExtraIncomeOpportunities();
+        } else {
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Submission failed: ' + (deliveryError || 'The bot did not confirm receipt.').slice(0, 220), 'error');
+        }
+
+        button.disabled = false;
+        button.textContent = 'Submit Extra Income Proof';
       },
 
       updateSyncBadge(connected) {
