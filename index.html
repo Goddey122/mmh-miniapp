@@ -1170,7 +1170,8 @@
         RANDOM_AD: 'ma_random_ad',
         VIEW_TASK_EXAMPLE: 'ma_view_dynamic_task_example',
         EXTRA_INCOME_OPPORTUNITIES: 'ma_extra_income_opportunities',
-        SUBMIT_EXTRA_INCOME: 'ma_submit_extra_income'
+        SUBMIT_EXTRA_INCOME: 'ma_submit_extra_income',
+        VIEW_EXTRA_INCOME_EXAMPLE: 'ma_view_extra_income_example'
       }
     };
 
@@ -2066,9 +2067,31 @@
               ${groupLink
                 ? `<a href="${this.escapeAttr(groupLink)}" target="_blank" rel="noopener noreferrer" class="block w-full rounded-xl bg-purple-600 hover:bg-purple-500 px-4 py-3 text-center text-xs font-extrabold text-white">Open Opportunity Link</a>`
                 : '<div class="rounded-xl bg-gray-800 px-3 py-2 text-center text-[11px] text-gray-400">Opportunity link not provided</div>'}
+              ${String(item.proof_image_file_id || '').trim() ? `<button type="button" onclick="App.viewExtraIncomeProofExample(this, '${this.escapeAttr(item.opportunity_id || item.id || '')}')" class="block w-full rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-center text-xs font-bold text-emerald-300">View Example Proof</button>` : ''}
               <button type="button" onclick="App.openExtraIncomeProofModal('${this.escapeAttr(item.opportunity_id || item.id || '')}')" class="block w-full rounded-xl bg-emerald-500 px-4 py-3 text-center text-xs font-extrabold text-gray-950">Submit Proof</button>
             </article>`;
         }).join('');
+      },
+
+      async viewExtraIncomeProofExample(button, opportunityId) {
+        const selectedId = String(opportunityId || '').trim();
+        if (!selectedId) { this.showToast('Opportunity ID is missing. Refresh and try again.', 'error'); return; }
+        if (button) { button.disabled = true; button.textContent = 'Sending example…'; }
+        try {
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.VIEW_EXTRA_INCOME_EXAMPLE,
+            { opportunity_id: selectedId },
+            { allowSendDataFallback: false }
+          );
+          if (!result || result.ok !== true) throw new Error((result && result.error) || 'Could not send the Extra Income example proof.');
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Example proof sent to your private Telegram chat.');
+        } catch (error) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast(error.message || 'Unable to send the example proof. Please try again.', 'error');
+        } finally {
+          if (button) { button.disabled = false; button.textContent = 'View Example Proof'; }
+        }
       },
 
       openExtraIncomeProofModal(opportunityId) {
