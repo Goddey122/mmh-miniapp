@@ -734,11 +734,15 @@
         <p class="text-[10px] text-purple-200/80">These opportunities are separate from normal tasks and do not count toward referral qualification.</p>
       </div>
 
-      <div id="extraIncomeOpportunities" class="space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-xs text-gray-400">Available opportunities</p>
+        <button type="button" onclick="App.loadExtraIncomeOpportunities(true)" class="rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-2 text-[11px] font-bold text-purple-200">Refresh</button>
+      </div>
+      <div id="extraIncomeOpportunities" class="space-y-3" aria-live="polite">
         <div class="rounded-3xl border border-gray-800 bg-gray-900/70 p-6 text-center space-y-2">
-          <div class="text-3xl">📣</div>
-          <h3 class="text-sm font-bold text-white">Opportunities Feed Not Connected Yet</h3>
-          <p class="text-xs leading-relaxed text-gray-400">The Extra Income page is in place. Its live group-opportunity list will appear here after the separate read-only backend feed is connected.</p>
+          <div class="text-3xl">⏳</div>
+          <h3 class="text-sm font-bold text-white">Loading opportunities…</h3>
+          <p class="text-xs leading-relaxed text-gray-400">Connecting to the separate Extra Income feed.</p>
         </div>
       </div>
     </section>
@@ -1150,7 +1154,8 @@
         AD_START: 'ma_ad_start',
         AD_STATUS: 'ma_ad_status',
         RANDOM_AD: 'ma_random_ad',
-        VIEW_TASK_EXAMPLE: 'ma_view_dynamic_task_example'
+        VIEW_TASK_EXAMPLE: 'ma_view_dynamic_task_example',
+        EXTRA_INCOME_OPPORTUNITIES: 'ma_extra_income_opportunities'
       }
     };
 
@@ -1372,6 +1377,11 @@
 
         // Tasks — populated from the separate `ma_dynamic_tasks` endpoint
         tasks: [],
+
+        // Extra Income — separate read-only opportunity feed
+        extraIncomeOpportunities: [],
+        extraIncomeLoading: false,
+        extraIncomeError: '',
 
         // Referrals — populated from `ma_invite`
         referrals: {
@@ -1928,6 +1938,121 @@
         }
       },
 
+      async loadExtraIncomeOpportunities(showNotice = false) {
+        const container = document.getElementById('extraIncomeOpportunities');
+        if (!container) return;
+
+        this.state.extraIncomeLoading = true;
+        this.state.extraIncomeError = '';
+        if (!this.state.extraIncomeOpportunities.length) {
+          container.innerHTML = `
+            <div class="rounded-3xl border border-gray-800 bg-gray-900/70 p-6 text-center space-y-2">
+              <div class="text-3xl">⏳</div>
+              <h3 class="text-sm font-bold text-white">Loading opportunities…</h3>
+              <p class="text-xs text-gray-400">Please wait while we retrieve available opportunities.</p>
+            </div>`;
+        }
+
+        try {
+          const response = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.EXTRA_INCOME_OPPORTUNITIES,
+            {},
+            { allowSendDataFallback: false, timeoutMs: 20000 }
+          );
+
+          if (!response || response.ok !== true || !Array.isArray(response.opportunities)) {
+            throw new Error(response?.error || 'The Extra Income feed returned an invalid response.');
+          }
+
+          this.state.extraIncomeOpportunities = response.opportunities.filter(item =>
+            item &&
+            typeof item === 'object' &&
+            String(item.status || '').toLowerCase() === 'open' &&
+            item.available === true &&
+            Number(item.remaining_slots) > 0
+          );
+
+          this.renderExtraIncomeOpportunities();
+          if (showNotice) {
+            this.showToast(
+              this.state.extraIncomeOpportunities.length
+                ? 'Extra Income opportunities refreshed.'
+                : 'There are no open Extra Income opportunities right now.',
+              'success'
+            );
+          }
+        } catch (error) {
+          console.error('Extra Income feed request failed:', error);
+          this.state.extraIncomeError = error?.message || 'Unable to load opportunities.';
+          this.renderExtraIncomeOpportunities();
+          if (showNotice) this.showToast('Could not refresh Extra Income opportunities.', 'error');
+        } finally {
+          this.state.extraIncomeLoading = false;
+        }
+      },
+
+      renderExtraIncomeOpportunities() {
+        const container = document.getElementById('extraIncomeOpportunities');
+        if (!container) return;
+
+        if (this.state.extraIncomeError) {
+          container.innerHTML = `
+            <div class="rounded-3xl border border-rose-500/30 bg-rose-500/5 p-6 text-center space-y-2">
+              <div class="text-3xl">⚠️</div>
+              <h3 class="text-sm font-bold text-white">Could Not Load Opportunities</h3>
+              <p class="text-xs leading-relaxed text-gray-400">${this.escapeHTML(this.state.extraIncomeError)}</p>
+              <button type="button" onclick="App.loadExtraIncomeOpportunities(true)" class="mt-2 rounded-xl bg-purple-600 px-4 py-2.5 text-xs font-bold text-white">Try Again</button>
+            </div>`;
+          return;
+        }
+
+        if (!this.state.extraIncomeOpportunities.length) {
+          container.innerHTML = `
+            <div class="rounded-3xl border border-gray-800 bg-gray-900/70 p-6 text-center space-y-2">
+              <div class="text-3xl">📣</div>
+              <h3 class="text-sm font-bold text-white">No Open Opportunities Yet</h3>
+              <p class="text-xs leading-relaxed text-gray-400">New Extra Income opportunities will appear here when they are published.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = this.state.extraIncomeOpportunities.map(item => {
+          const title = this.escapeHTML(item.title || 'Extra Income Opportunity');
+          const instructions = this.escapeHTML(item.instructions || 'Follow the opportunity instructions.');
+          const reward = this.formatMoney(item.reward);
+          const remaining = Math.max(0, Number(item.remaining_slots) || 0);
+          const target = Math.max(0, Number(item.target_members) || 0);
+          const approved = Math.max(0, Number(item.approved_count) || 0);
+          const pending = Math.max(0, Number(item.pending_count) || 0);
+          let groupLink = '';
+          try {
+            const parsedLink = new URL(String(item.group_link || '').trim());
+            if (parsedLink.protocol === 'https:') groupLink = parsedLink.toString();
+          } catch (error) {}
+
+          return `
+            <article class="rounded-3xl border border-purple-500/25 bg-gray-900/90 p-4 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-extrabold text-white leading-snug">${title}</h3>
+                  <p class="text-[10px] text-purple-200/70 mt-1 font-mono">${this.escapeHTML(item.opportunity_id || item.id || '')}</p>
+                </div>
+                <span class="shrink-0 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1.5 text-xs font-extrabold text-emerald-300">${reward}</span>
+              </div>
+              <p class="text-xs leading-relaxed text-gray-300 whitespace-pre-line">${instructions}</p>
+              <div class="grid grid-cols-3 gap-2 rounded-2xl bg-black/20 p-3">
+                <div><div class="text-[9px] text-gray-500 uppercase">Slots left</div><div class="text-sm font-bold text-emerald-300">${remaining}</div></div>
+                <div><div class="text-[9px] text-gray-500 uppercase">Approved</div><div class="text-sm font-bold text-white">${approved}</div></div>
+                <div><div class="text-[9px] text-gray-500 uppercase">Pending</div><div class="text-sm font-bold text-white">${pending}</div></div>
+              </div>
+              <div class="text-[10px] text-gray-500">Target participants: ${target}</div>
+              ${groupLink
+                ? `<a href="${this.escapeAttr(groupLink)}" target="_blank" rel="noopener noreferrer" class="block w-full rounded-xl bg-purple-600 hover:bg-purple-500 px-4 py-3 text-center text-xs font-extrabold text-white">Open Opportunity Link</a>`
+                : '<div class="rounded-xl bg-gray-800 px-3 py-2 text-center text-[11px] text-gray-400">Opportunity link not provided</div>'}
+            </article>`;
+        }).join('');
+      },
+
       updateSyncBadge(connected) {
         const badge = document.getElementById('syncIndicator');
         if (!badge) return;
@@ -2023,6 +2148,11 @@
         document.querySelectorAll('.screen-view').forEach(el => el.classList.remove('active'));
         const target = document.getElementById(`screen-${screenName}`);
         if (target) target.classList.add('active');
+
+        // Load the independent Extra Income feed only when its screen opens.
+        if (screenName === 'extra-income') {
+          void this.loadExtraIncomeOpportunities();
+        }
 
         // Highlight bottom nav tab if applicable
         document.querySelectorAll('.nav-tab').forEach(btn => {
