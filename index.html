@@ -1023,6 +1023,20 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- EXTRA INCOME PROOF SUBMISSION MODAL -->
+  <div id="extraIncomeProofModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-gray-900 border-t sm:border border-gray-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3"><div><span class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Extra Income Verification</span><h3 id="extraIncomeProofTitle" class="text-base font-bold text-white mt-0.5">Submit Extra Income Proof</h3></div><button type="button" onclick="App.closeExtraIncomeProofModal()" class="p-2 rounded-xl bg-gray-800 text-gray-400">✕</button></div>
+      <div id="extraIncomeProofInstructions" class="p-3 rounded-2xl bg-gray-950 border border-gray-800 text-xs text-gray-300 leading-relaxed whitespace-pre-line"></div>
+      <form id="extraIncomeProofForm" onsubmit="App.submitExtraIncomeProof(event)" class="space-y-3.5">
+        <div><label for="extraIncomeProofText" class="block text-xs font-medium text-gray-300 mb-1.5">Proof details</label><textarea id="extraIncomeProofText" required rows="3" maxlength="1500" placeholder="Explain what you completed and include relevant details." class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white"></textarea></div>
+        <div><label class="block text-xs font-medium text-gray-300 mb-1.5">Screenshot proof (required)</label><label for="extraIncomeProofFile" class="file-dropzone rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer"><span class="text-2xl text-purple-300 mb-1">📷</span><span id="extraIncomeProofFileLabel" class="text-xs font-semibold text-gray-200">Tap to select screenshot</span><span class="text-[11px] text-gray-500 mt-0.5">PNG, JPG or WEBP</span></label><input type="file" id="extraIncomeProofFile" accept="image/*" class="hidden" onchange="App.handleExtraIncomeProofFile(event)" /></div>
+        <div id="extraIncomeProofPreviewWrap" class="hidden relative rounded-2xl overflow-hidden border border-gray-800 bg-gray-950"><img id="extraIncomeProofPreview" src="" alt="Extra Income proof preview" class="w-full max-h-48 object-contain" /><button type="button" onclick="App.clearExtraIncomeProofImage()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-black/75 text-red-400 text-xs">Remove</button></div>
+        <button type="submit" id="extraIncomeProofSubmitBtn" class="w-full py-3.5 rounded-2xl bg-purple-500 text-white font-bold text-sm">Submit Extra Income Proof</button>
+      </form><p class="text-[10px] text-gray-500">Your proof goes to the separate Extra Income review queue. Approval is required before payment.</p>
+    </div>
+  </div>
+
   <!-- SLIDE-OVER NAVIGATION DRAWER (FOR ALL 8 SCREENS)                      -->
   <!-- ===================================================================== -->
   <div id="navDrawer" class="fixed inset-0 z-50 hidden">
@@ -1155,7 +1169,8 @@
         AD_STATUS: 'ma_ad_status',
         RANDOM_AD: 'ma_random_ad',
         VIEW_TASK_EXAMPLE: 'ma_view_dynamic_task_example',
-        EXTRA_INCOME_OPPORTUNITIES: 'ma_extra_income_opportunities'
+        EXTRA_INCOME_OPPORTUNITIES: 'ma_extra_income_opportunities',
+        SUBMIT_EXTRA_INCOME: 'ma_submit_extra_income'
       }
     };
 
@@ -1382,6 +1397,8 @@
         extraIncomeOpportunities: [],
         extraIncomeLoading: false,
         extraIncomeError: '',
+        extraIncomeSelectedOpportunity: null,
+        extraIncomeProofImageBase64: null,
 
         // Referrals — populated from `ma_invite`
         referrals: {
@@ -2049,8 +2066,76 @@
               ${groupLink
                 ? `<a href="${this.escapeAttr(groupLink)}" target="_blank" rel="noopener noreferrer" class="block w-full rounded-xl bg-purple-600 hover:bg-purple-500 px-4 py-3 text-center text-xs font-extrabold text-white">Open Opportunity Link</a>`
                 : '<div class="rounded-xl bg-gray-800 px-3 py-2 text-center text-[11px] text-gray-400">Opportunity link not provided</div>'}
+              <button type="button" onclick="App.openExtraIncomeProofModal('${this.escapeAttr(item.opportunity_id || item.id || '')}')" class="block w-full rounded-xl bg-emerald-500 px-4 py-3 text-center text-xs font-extrabold text-gray-950">Submit Proof</button>
             </article>`;
         }).join('');
+      },
+
+      openExtraIncomeProofModal(opportunityId) {
+        const id = String(opportunityId || '').trim();
+        const opportunity = this.state.extraIncomeOpportunities.find(item => String(item.opportunity_id || item.id || '').trim() === id);
+        if (!opportunity) { this.showToast('Opportunity not found. Refresh and try again.', 'error'); return; }
+        if (String(opportunity.status || '').toLowerCase() !== 'open' || opportunity.available !== true || Number(opportunity.remaining_slots) <= 0) { this.showToast('This opportunity is no longer accepting submissions.', 'warning'); void this.loadExtraIncomeOpportunities(); return; }
+        this.state.extraIncomeSelectedOpportunity = opportunity;
+        this.clearExtraIncomeProofImage();
+        document.getElementById('extraIncomeProofText').value = '';
+        document.getElementById('extraIncomeProofTitle').textContent = opportunity.title || 'Submit Extra Income Proof';
+        document.getElementById('extraIncomeProofInstructions').textContent = opportunity.instructions || 'Complete the opportunity and explain what you did.';
+        const modal = document.getElementById('extraIncomeProofModal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+        BOT_BRIDGE.haptic('light');
+      },
+
+      closeExtraIncomeProofModal() { const modal = document.getElementById('extraIncomeProofModal'); modal.classList.add('hidden'); modal.classList.remove('flex'); },
+
+      clearExtraIncomeProofImage() {
+        this.state.extraIncomeProofImageBase64 = null;
+        const input = document.getElementById('extraIncomeProofFile'); const label = document.getElementById('extraIncomeProofFileLabel');
+        const wrap = document.getElementById('extraIncomeProofPreviewWrap'); const preview = document.getElementById('extraIncomeProofPreview');
+        if (input) input.value = ''; if (label) label.textContent = 'Tap to select screenshot';
+        if (wrap) wrap.classList.add('hidden'); if (preview) preview.src = '';
+      },
+
+      handleExtraIncomeProofFile(event) {
+        const file = event.target.files && event.target.files[0]; if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) { this.showToast('Please select an image screenshot.', 'warning'); this.clearExtraIncomeProofImage(); return; }
+        if (file.size > 12 * 1024 * 1024) { this.showToast('Please choose an image smaller than 12 MB.', 'warning'); this.clearExtraIncomeProofImage(); return; }
+        document.getElementById('extraIncomeProofFileLabel').textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height; const max = 1024;
+            if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+            const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d'); if (!ctx) { this.showToast('Could not process screenshot.', 'error'); return; }
+            ctx.drawImage(img, 0, 0, w, h);
+            this.state.extraIncomeProofImageBase64 = canvas.toDataURL('image/jpeg', 0.78);
+            document.getElementById('extraIncomeProofPreview').src = this.state.extraIncomeProofImageBase64;
+            document.getElementById('extraIncomeProofPreviewWrap').classList.remove('hidden');
+          };
+          img.onerror = () => this.showToast('Unable to read screenshot. Try another image.', 'error'); img.src = e.target.result;
+        };
+        reader.onerror = () => this.showToast('Unable to read file. Try another image.', 'error'); reader.readAsDataURL(file);
+      },
+
+      async submitExtraIncomeProof(event) {
+        event.preventDefault();
+        const opportunity = this.state.extraIncomeSelectedOpportunity; const user = BOT_BRIDGE.getUser();
+        const proofText = document.getElementById('extraIncomeProofText').value.trim();
+        if (!opportunity) { this.showToast('Please reopen the opportunity and try again.', 'error'); return; }
+        if (!proofText) { this.showToast('Please enter proof details.', 'warning'); return; }
+        if (!this.state.extraIncomeProofImageBase64) { this.showToast('Please upload your screenshot proof.', 'warning'); return; }
+        if (!user || !user.id) { this.showToast('Telegram user information is unavailable. Reopen the Mini App from Telegram.', 'error'); return; }
+        const button = document.getElementById('extraIncomeProofSubmitBtn'); button.disabled = true; button.textContent = 'Sending proof…';
+        try {
+          const payload = { opportunity_id: String(opportunity.opportunity_id || opportunity.id || ''), proof_text: proofText, proof_image_base64: this.state.extraIncomeProofImageBase64, telegram_first_name: user.first_name || '', telegram_last_name: user.last_name || '', telegram_username: user.username || '' };
+          const result = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.SUBMIT_EXTRA_INCOME, payload, { allowSendDataFallback: false, timeoutMs: 45000 });
+          if (!result || result.ok !== true) throw new Error(result && result.error ? result.error : 'The bot did not confirm receipt of your Extra Income proof.');
+          this.closeExtraIncomeProofModal(); this.clearExtraIncomeProofImage(); this.state.extraIncomeSelectedOpportunity = null;
+          document.getElementById('extraIncomeProofText').value = ''; BOT_BRIDGE.haptic('success');
+          this.showToast('Extra Income proof submitted for review.'); await this.loadExtraIncomeOpportunities();
+        } catch (error) { BOT_BRIDGE.haptic('error'); this.showToast('Submission failed: ' + String(error && error.message || error).slice(0, 220), 'error'); }
+        finally { button.disabled = false; button.textContent = 'Submit Extra Income Proof'; }
       },
 
       updateSyncBadge(connected) {
