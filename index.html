@@ -3997,7 +3997,9 @@
         // records and ordering from getWithdrawalRecords().
         const sortedList = filter === 'withdrawal'
           ? list
-          : this.getSortedTransactionHistory().filter(tx => list.includes(tx));
+          : filter === 'ALL'
+            ? this.getSortedTransactionHistory()
+            : this.getSortedTransactionHistory().filter(tx => list.includes(tx));
 
         if (!sortedList.length) {
           const isWithdrawalFilter = filter === 'withdrawal';
@@ -4047,6 +4049,12 @@
         const referralText = [
           tx.type, tx.transaction, tx.source, tx.description, tx.wallet, tx.category
         ].map(value => String(value || '').toLowerCase()).join(' ');
+        const isExtraIncome =
+          String(tx.type || '').toLowerCase() === 'extra_income' ||
+          String(tx.source || '').toLowerCase().includes('extra income') ||
+          String(tx.transaction || '').toLowerCase().includes('extra income') ||
+          String(reference).toUpperCase().startsWith('EXTRA-SUB-') ||
+          Boolean(tx.submission_id);
         const isReferralReward =
           Number(tx.amount) > 0 &&
           (
@@ -4063,16 +4071,21 @@
         const referralTitle = referredUserId
           ? `Referral Commission for user ${referredUserId}`
           : 'Referral Commission';
-        const transactionLabel = isReferralReward
-          ? referralTitle
-          : (tx.transaction || (isDebit ? 'Debit' : (tx.type || 'Credit')));
+        const transactionLabel = isExtraIncome
+          ? 'Extra Income'
+          : isReferralReward
+            ? referralTitle
+            : (tx.transaction || (isDebit ? 'Debit' : (tx.type || 'Credit')));
         const wallet = tx.wallet ||
-          (isReferralReward ? 'Referral Wallet' :
-            source.includes('referral') ? 'Referral Wallet' :
-            source.includes('task') ? 'Task Wallet' : 'Wallet');
-        const title = isReferralReward
-          ? referralTitle
-          : (tx.description || tx.source || transactionLabel || 'Account Transaction');
+          (isExtraIncome ? 'Task Wallet' :
+            isReferralReward ? 'Referral Wallet' :
+              source.includes('referral') ? 'Referral Wallet' :
+                source.includes('task') ? 'Task Wallet' : 'Wallet');
+        const title = isExtraIncome
+          ? (tx.description || tx.title || tx.opportunity_title || 'Extra Income')
+          : isReferralReward
+            ? referralTitle
+            : (tx.description || tx.source || transactionLabel || 'Account Transaction');
         let dateTime = '';
 
         // Use saved Nigerian date/time for every transaction category.
