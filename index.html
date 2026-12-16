@@ -3882,7 +3882,68 @@
           return 0;
         };
 
-        return (Array.isArray(this.state.transactions) ? this.state.transactions : [])
+        const sourceRows = Array.isArray(this.state.transactions)
+          ? this.state.transactions
+          : [];
+
+        // Extra Income is recorded in both task_earnings_history and
+        // transaction_history. The central Extra Income row has the
+        // EXTRA-SUB reference and the opportunity title. The older generic
+        // Task Reward row has no submission reference. Hide only that generic
+        // duplicate when wallet, amount, and approval minute match.
+        const isExtraIncomeRow = (tx) => {
+          const type = String(tx?.type || '').toLowerCase();
+          const source = String(tx?.source || '').toLowerCase();
+          const transaction = String(tx?.transaction || '').toLowerCase();
+          const reference = String(
+            tx?.reference || tx?.ref || tx?.request_reference || tx?.submission_id || ''
+          ).toLowerCase();
+
+          return type === 'extra_income' ||
+            source.includes('extra income') ||
+            source.includes('extra_income') ||
+            transaction.includes('extra income') ||
+            reference.startsWith('extra-sub-') ||
+            Boolean(tx?.submission_id);
+        };
+
+        const isGenericTaskReward = (tx) => {
+          const transaction = String(tx?.transaction || '').trim().toLowerCase();
+          const source = String(tx?.source || '').trim().toLowerCase();
+          const reference = String(
+            tx?.reference || tx?.ref || tx?.request_reference || tx?.submission_id || ''
+          ).trim();
+
+          return transaction === 'task earnings' &&
+            source === 'task reward' &&
+            !reference &&
+            !isExtraIncomeRow(tx);
+        };
+
+        const extraIncomeRows = sourceRows.filter(isExtraIncomeRow);
+
+        const filteredRows = sourceRows.filter((tx) => {
+          if (!isGenericTaskReward(tx)) return true;
+
+          const taskWallet = String(tx?.wallet || '').trim().toLowerCase();
+          const taskAmount = Math.round(Math.abs(Number(tx?.amount) || 0) * 100);
+          const taskTime = getLedgerTime(tx);
+
+          if (!taskWallet || !taskAmount || !taskTime) return true;
+
+          return !extraIncomeRows.some((extra) => {
+            const extraWallet = String(extra?.wallet || '').trim().toLowerCase();
+            const extraAmount = Math.round(Math.abs(Number(extra?.amount) || 0) * 100);
+            const extraTime = getLedgerTime(extra);
+
+            return extraWallet === taskWallet &&
+              extraAmount === taskAmount &&
+              extraTime > 0 &&
+              Math.floor(extraTime / 60000) === Math.floor(taskTime / 60000);
+          });
+        });
+
+        return filteredRows
           .map((tx, index) => ({ tx, index, sortTime: getLedgerTime(tx) }))
           .sort((a, b) => {
             if (a.sortTime !== b.sortTime) return b.sortTime - a.sortTime;
