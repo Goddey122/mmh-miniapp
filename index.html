@@ -3919,7 +3919,13 @@
               const wallet = String(t.wallet || '').toLowerCase();
               const category = String(t.category || '').toLowerCase();
               const action = String(t.action || '').toLowerCase().replace(/[- ]/g, '_');
-              const reference = String(t.reference || t.ref || t.request_reference || '').toLowerCase();
+              const reference = String(t.reference || t.ref || t.request_reference || t.submission_id || '').toLowerCase();
+              const isExtraIncome =
+                type === 'extra_income' ||
+                source.includes('extra_income') ||
+                source.includes('extra income') ||
+                transaction.includes('extra income') ||
+                reference.startsWith('extra-sub-');
               const adminText = [type, transaction, source, description, wallet, category, action, reference].join(' ');
               const withdrawalText = [
                 type, transaction, source, description, wallet, category, action, reference
@@ -3974,6 +3980,7 @@
                 category.includes('bonus');
 
               const isTaskTransaction =
+                isExtraIncome ||
                 type === 'task' ||
                 transaction.includes('task') ||
                 source.includes('task') ||
