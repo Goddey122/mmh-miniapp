@@ -2526,14 +2526,14 @@
         sub.textContent = `Reward: ${this.formatMoney(dailyBonusAmount)}`;
 
         if (bonusStatus.eligible === true) {
-          pill.textContent = 'Ready to Claim';
-          pill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+          pill.textContent = 'Ready to claim';
+          pill.className = 'inline-flex items-center justify-center whitespace-nowrap shrink-0 text-[8px] leading-none font-bold px-1.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
         } else if (bonusStatus.eligible === false) {
           pill.textContent = 'Cooldown';
-          pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400';
+          pill.className = 'inline-flex items-center justify-center whitespace-nowrap shrink-0 text-[8px] leading-none font-semibold px-1.5 py-1 rounded-full bg-amber-500/15 text-amber-400';
         } else {
           pill.textContent = 'Syncing';
-          pill.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400';
+          pill.className = 'inline-flex items-center justify-center whitespace-nowrap shrink-0 text-[8px] leading-none font-semibold px-1.5 py-1 rounded-full bg-gray-800 text-gray-400';
         }
 
         // Recent Transactions Preview uses the exact same complete ledger and ordering as History > ALL.
