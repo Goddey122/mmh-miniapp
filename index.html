@@ -2389,26 +2389,27 @@
       },
 
       showTelegramAdGuide() {
-        // Telegram's down-chevron is part of the native Telegram interface,
-        // outside the Mini App DOM. This in-app guide points users toward it.
+        // Centre the follow-up guide so Android and iPhone users both see
+        // clear instructions without depending on Telegram's down-arrow UI.
         const existing = document.getElementById('telegramAdGuide');
         if (existing) existing.remove();
 
         const guide = document.createElement('div');
         guide.id = 'telegramAdGuide';
-        guide.className = 'fixed top-2 right-3 z-[95] w-[min(260px,calc(100vw-24px))]';
+        guide.className = 'fixed inset-0 z-[95] flex items-center justify-center px-4';
         guide.innerHTML = `
-          <div class="relative rounded-2xl border border-emerald-400/70 bg-gray-950/95 px-3 py-2.5 pr-8 text-xs font-semibold leading-relaxed text-white shadow-2xl backdrop-blur">
-            <svg class="absolute -top-7 right-4 h-7 w-9 text-emerald-400" viewBox="0 0 36 28" fill="none" aria-hidden="true"><path d="M3 25C15 25 18 17 23 7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M14 7L23 4L26 13" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="text-emerald-300">Tap Telegram's down button above</span> to view the ads you need to complete.
+          <div class="relative w-full max-w-xs rounded-2xl border border-emerald-400/70 bg-gray-950/95 px-4 py-4 text-center text-xs leading-relaxed text-white shadow-2xl backdrop-blur">
+            <h3 class="mb-2 text-sm font-bold text-emerald-300">Watch the Advert</h3>
+            <p>Please return to your MAKE MONEY HUB Telegram chat and scroll down to find the advert. Tap the advert to watch it, then return here to continue.</p>
             <button type="button" id="telegramAdGuideClose" aria-label="Close advert guide"
-              class="absolute right-2 top-1.5 rounded-md px-1 text-lg leading-none text-emerald-300">×</button>
+              class="mt-3 rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-gray-950 active:scale-[0.98]">Got it</button>
           </div>`;
         document.body.appendChild(guide);
 
         const close = document.getElementById('telegramAdGuideClose');
         if (close) close.addEventListener('click', () => guide.remove(), { once: true });
-        clearTimeout(this._telegramAdGuideTimer);        this._telegramAdGuideTimer = setTimeout(() => {
+        clearTimeout(this._telegramAdGuideTimer);
+        this._telegramAdGuideTimer = setTimeout(() => {
           const current = document.getElementById('telegramAdGuide');
           if (current) current.remove();
         }, 8000);
