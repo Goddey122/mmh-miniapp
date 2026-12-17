@@ -361,11 +361,11 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 1.343-3 3v1H7a2 2 0 00-2 2v3h14v-3a2 2 0 00-2-2h-2v-1c0-1.657-1.343-3-3-3zm0 0V5m-4 3l-2-2m10 2l2-2M4 21h16" />
               </svg>
             </div>
-            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-200">NEW</span>
+            <span id="homeExtraIncomeCount" class="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-500/30">0</span>
           </div>
           <div>
             <div class="text-[11px] font-bold text-white leading-tight">Extra Income</div>
-            <div class="text-[10px] text-purple-200/80 mt-0.5">Social activities</div>
+            <div class="text-[10px] text-purple-200/80 mt-0.5">Available opportunities</div>
           </div>
         </button>
 
@@ -1888,6 +1888,10 @@
           this.updateSyncBadge(homeSynced);
           this.renderAll();
 
+          // Load the per-user Extra Income availability for the Home card.
+          // The feed already supplies user_status/can_submit for each opportunity.
+          await this.loadExtraIncomeOpportunities();
+
           const failedCommands = syncResults
             .map((result, index) => result.status === 'rejected'
               ? API_CONFIG.COMMANDS[['HOME', 'TASKS', 'INVITE', 'BOARD'][index]] +
@@ -2017,6 +2021,7 @@
           if (showNotice) this.showToast('Could not refresh Extra Income opportunities.', 'error');
         } finally {
           this.state.extraIncomeLoading = false;
+          this.renderHome();
         }
       },
 
@@ -2515,6 +2520,18 @@
 
         const activeTasksCount = tasks.filter(t => (t.status || 'Active').toLowerCase() === 'active').length;
         document.getElementById('homeAvailableTasksCount').textContent = activeTasksCount;
+
+        // Count only Extra Income opportunities this user can still submit.
+        // Pending, approved, and terminally rejected opportunities are excluded.
+        const availableExtraIncomeCount = this.state.extraIncomeOpportunities.filter(item => {
+          const userStatus = String(item.user_status || item.status_for_user || '').toLowerCase();
+          const unavailableStatuses = ['pending', 'submitting', 'approved', 'terminal_rejected', 'rejected_final'];
+          return item.can_submit !== false && !unavailableStatuses.includes(userStatus);
+        }).length;
+        const extraIncomeCountBadge = document.getElementById('homeExtraIncomeCount');
+        if (extraIncomeCountBadge) {
+          extraIncomeCountBadge.textContent = availableExtraIncomeCount;
+        }
 
         // Daily bonus badge on Home
         const bonusStatus = this.computeBonusEligibility();
