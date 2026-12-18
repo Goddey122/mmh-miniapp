@@ -1992,13 +1992,13 @@
           }
 
           this.state.extraIncomeOpportunities = response.opportunities
-            .filter(item =>
-              item &&
-              typeof item === 'object' &&
-              String(item.status || '').toLowerCase() === 'open' &&
-              item.available === true &&
-              Number(item.remaining_slots) > 0
-            )
+            .filter(item => {
+              if (!item || typeof item !== 'object') return false;
+              const status = String(item.status || '').toLowerCase();
+              const isOpen = status === 'open' && item.available === true;
+              const isPaused = status === 'paused';
+              return (isOpen || isPaused) && Number(item.remaining_slots) > 0;
+            })
             .map(item => {
               const id = String(item.opportunity_id || item.id || '').trim();
               // Keep a confirmed submission visibly pending if the feed response
@@ -2066,8 +2066,9 @@
           const underReview = userStatus === 'pending' || userStatus === 'submitting';
           const approvedForUser = userStatus === 'approved';
           const terminallyRejected = userStatus === 'terminal_rejected' || userStatus === 'rejected_final';
-          const canSubmit = item.can_submit !== false && !underReview && !approvedForUser && !terminallyRejected;
-          const submitLabel = underReview ? 'Under Review' : approvedForUser ? 'Approved' : terminallyRejected ? 'Submission Limit Reached' : 'Submit Proof';
+          const isPaused = String(item.status || '').toLowerCase() === 'paused';
+          const canSubmit = !isPaused && item.can_submit !== false && !underReview && !approvedForUser && !terminallyRejected;
+          const submitLabel = isPaused ? 'Currently Paused' : underReview ? 'Under Review' : approvedForUser ? 'Approved' : terminallyRejected ? 'Submission Limit Reached' : 'Submit Proof';
           let groupLink = '';
           try {
             const parsedLink = new URL(String(item.group_link || '').trim());
