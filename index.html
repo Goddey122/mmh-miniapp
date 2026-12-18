@@ -2093,9 +2093,11 @@
               <div class="text-[10px] text-gray-500">Target participants: ${target}</div>
               ${String(item.proof_image_file_id || '').trim() ? `<button type="button" onclick="App.viewExtraIncomeProofExample(this, '${this.escapeAttr(item.opportunity_id || item.id || '')}')" class="block w-full rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-center text-xs font-bold text-emerald-300">View Example Proof</button>` : ''}
               <div class="flex items-stretch gap-2">
-                ${groupLink
-                  ? `<a href="${this.escapeAttr(groupLink)}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 rounded-xl bg-purple-600 hover:bg-purple-500 px-2.5 py-3 text-center text-[11px] sm:text-xs font-extrabold text-white">Open Opportunity</a>`
-                  : '<div class="flex-1 min-w-0 rounded-xl bg-gray-800 px-2 py-3 text-center text-[11px] text-gray-400">Link unavailable</div>'}
+                ${isPaused
+                  ? '<div class="flex-1 min-w-0 rounded-xl bg-gray-800 px-2 py-3 text-center text-[11px] text-amber-300">Temporarily Paused</div>'
+                  : groupLink
+                    ? `<a href="${this.escapeAttr(groupLink)}" target="_blank" rel="noopener noreferrer" class="flex-1 min-w-0 rounded-xl bg-purple-600 hover:bg-purple-500 px-2.5 py-3 text-center text-[11px] sm:text-xs font-extrabold text-white">Open Opportunity</a>`
+                    : '<div class="flex-1 min-w-0 rounded-xl bg-gray-800 px-2 py-3 text-center text-[11px] text-gray-400">Link unavailable</div>'}
                 <button type="button" ${canSubmit ? `onclick="App.openExtraIncomeProofModal('${this.escapeAttr(item.opportunity_id || item.id || '')}')"` : 'disabled'} class="flex-1 min-w-0 rounded-xl px-2.5 py-3 text-center text-[11px] sm:text-xs font-extrabold ${canSubmit ? 'bg-emerald-500 text-gray-950' : 'bg-gray-700 text-gray-300 cursor-not-allowed'}">${submitLabel}</button>
               </div>
             </article>`;
