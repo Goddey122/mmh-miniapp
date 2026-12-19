@@ -4114,11 +4114,12 @@
       renderHistory() {
         const container = document.getElementById('fullHistoryContainer');
         const filter = this.state.historyFilter;
+        const sortedTransactions = this.getSortedTransactionHistory();
         const list = filter === 'withdrawal'
           ? this.getWithdrawalRecords()
           : filter === 'ALL'
-            ? this.state.transactions
-            : this.state.transactions.filter(t => {
+            ? sortedTransactions
+            : sortedTransactions.filter(t => {
               const type = String(t.type || '').toLowerCase();
               const transaction = String(t.transaction || '').toLowerCase();
               const source = String(t.source || '').toLowerCase();
