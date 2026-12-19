@@ -4051,7 +4051,7 @@
           }
           // Airtime request IDs begin with the Lagos creation time: YYYYMMDDHHmm.
           const requestId = String(tx.request_id || tx.requestId || tx.reference || tx.ref || '').trim();
-          const requestMatch = requestId.match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})/);
+          const requestMatch = requestId.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
           if (requestMatch) {
             const [, year, month, day, hour, minute] = requestMatch;
             const y = Number(year), m = Number(month), d = Number(day);
@@ -4333,7 +4333,7 @@
           // Recover Airtime's Lagos creation time from its request ID if needed.
           if (!Number.isFinite(timestampMs) || timestampMs <= 0) {
             const requestId = String(tx.request_id || tx.requestId || tx.reference || tx.ref || '').trim();
-            const requestMatch = requestId.match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})/);
+            const requestMatch = requestId.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
             if (requestMatch) {
               const [, year, month, day, hour, minute] = requestMatch;
               const y = Number(year), m = Number(month), d = Number(day);
