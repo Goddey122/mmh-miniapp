@@ -672,6 +672,7 @@
         <div id="airtimeAmountGroup">
           <label for="airtimeAmountInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Airtime Amount (₦)</label>
           <input id="airtimeAmountInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" oninput="App.validateAirtimeAmountInput(this)" placeholder="Minimum ₦200 (whole numbers, ₦100 steps)" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-sky-400"/>
+          <p id="airtimeAmountError" class="hidden text-[11px] text-rose-400 font-semibold mt-1.5" role="alert">You cannot purchase this amount. Enter ₦200 or more in ₦100 increments (₦200, ₦300, ₦400, ₦500, ₦1,000, ₦1,100, etc.).</p>
           <div class="grid grid-cols-4 gap-2 mt-2" aria-label="Quick airtime amounts">
             <button type="button" onclick="App.setAirtimeAmount(100)" class="py-2.5 rounded-xl border border-rose-400/40 bg-rose-500/10 text-rose-200 text-xs font-bold active:scale-95 transition">₦100</button>
             <button type="button" onclick="App.setAirtimeAmount(200)" class="py-2.5 rounded-xl border border-sky-400/40 bg-sky-500/10 text-sky-200 text-xs font-bold active:scale-95 transition">₦200</button>
@@ -2548,7 +2549,17 @@
         input.value = input.value.replace(/[^0-9]/g, '');
         const amount = input.value === '' ? 0 : Number(input.value);
         const invalid = input.value !== '' && (!Number.isSafeInteger(amount) || amount < 200 || amount % 100 !== 0);
-        input.setCustomValidity(invalid ? 'Enter a whole amount of at least ₦200 in ₦100 steps (₦200, ₦300, ₦400, etc.).' : '');
+        const error = document.getElementById('airtimeAmountError');
+        input.setCustomValidity(invalid ? 'You cannot purchase this amount. Enter ₦200 or more in ₦100 increments.' : '');
+        input.classList.toggle('border-rose-500', invalid);
+        input.classList.toggle('border-gray-800', !invalid);
+        if (error) {
+          error.classList.toggle('hidden', !invalid);
+          error.textContent = invalid
+            ? 'You cannot purchase ₦' + amount.toLocaleString('en-NG') + '. Enter ₦200 or more in ₦100 increments (₦200, ₦300, ₦400, ₦500, ₦1,000, ₦1,100, etc.).'
+            : '';
+        }
+        return !invalid && input.value !== '';
       },
 
       setAirtimeAmount(amount) {
