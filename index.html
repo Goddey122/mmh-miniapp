@@ -317,24 +317,24 @@
         </div>
 
         <!-- Quick Action Buttons: Withdraw / Airtime & Data / Earn -->
-        <div class="grid grid-cols-3 gap-2 mt-4">
-          <button onclick="App.navigate('withdraw')" class="min-w-0 py-3 px-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="grid grid-cols-3 gap-1.5 mt-4">
+          <button onclick="App.navigate('withdraw')" class="min-w-0 whitespace-nowrap py-3 px-1 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-[9px] sm:text-[10px] flex items-center justify-center gap-1 shadow-lg shadow-emerald-500/20 active:scale-[0.98] transition">
+            <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-7 7m7-7l7 7" />
             </svg>
-            <span class="text-center leading-tight">Withdraw Funds</span>
+            <span class="whitespace-nowrap">Withdraw Funds</span>
           </button>
-          <button type="button" onclick="App.navigate('airtime')" aria-label="Buy Airtime and Data" class="min-w-0 py-3 px-2 rounded-2xl bg-sky-500/15 hover:bg-sky-500/20 text-sky-200 font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 border border-sky-400/20 active:scale-[0.98] transition">
-            <svg class="w-4 h-4 shrink-0 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button type="button" onclick="App.navigate('airtime')" aria-label="Buy Airtime and Data" class="min-w-0 whitespace-nowrap py-3 px-1 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 font-semibold text-[9px] sm:text-[10px] flex items-center justify-center gap-1 border border-rose-400/25 shadow-lg shadow-rose-500/10 active:scale-[0.98] transition">
+            <svg class="w-3 h-3 shrink-0 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2zm4 15h4" />
             </svg>
-            <span class="text-center leading-tight">Buy Airtime / Data</span>
+            <span class="whitespace-nowrap">Buy Airtime/Data</span>
           </button>
-          <button onclick="App.navigate('tasks')" class="min-w-0 py-3 px-2 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 border border-white/10 active:scale-[0.98] transition">
-            <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button onclick="App.navigate('tasks')" class="min-w-0 whitespace-nowrap py-3 px-1 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-[9px] sm:text-[10px] flex items-center justify-center gap-1 border border-white/10 active:scale-[0.98] transition">
+            <svg class="w-3 h-3 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
             </svg>
-            <span class="text-center leading-tight">Earn Now</span>
+            <span class="whitespace-nowrap">Earn Now</span>
           </button>
         </div>
       </div>
