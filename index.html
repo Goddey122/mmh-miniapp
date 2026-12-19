@@ -4049,6 +4049,19 @@
             const parsed = toMilliseconds(candidate);
             if (parsed) return parsed;
           }
+          // Airtime request IDs begin with the Lagos creation time: YYYYMMDDHHmm.
+          const requestId = String(tx.request_id || tx.requestId || tx.reference || tx.ref || '').trim();
+          const requestMatch = requestId.match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})/);
+          if (requestMatch) {
+            const [, year, month, day, hour, minute] = requestMatch;
+            const y = Number(year), m = Number(month), d = Number(day);
+            const h = Number(hour), min = Number(minute);
+            const timestamp = Date.UTC(y, m - 1, d, h, min) - 3600000;
+            const check = new Date(timestamp + 3600000);
+            if (check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 &&
+                check.getUTCDate() === d && check.getUTCHours() === h &&
+                check.getUTCMinutes() === min) return timestamp;
+          }
           return 0;
         };
 
@@ -4315,7 +4328,23 @@
         } else {
           const rawTimestamp = tx.timestamp || tx.created_at || tx.createdAt ||
             tx.date_time || tx.datetime || tx.date || tx.time || '';
-          const timestampMs = this.parseHistoryTimestamp(rawTimestamp);
+          let timestampMs = this.parseHistoryTimestamp(rawTimestamp);
+
+          // Recover Airtime's Lagos creation time from its request ID if needed.
+          if (!Number.isFinite(timestampMs) || timestampMs <= 0) {
+            const requestId = String(tx.request_id || tx.requestId || tx.reference || tx.ref || '').trim();
+            const requestMatch = requestId.match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})/);
+            if (requestMatch) {
+              const [, year, month, day, hour, minute] = requestMatch;
+              const y = Number(year), m = Number(month), d = Number(day);
+              const h = Number(hour), min = Number(minute);
+              const recovered = Date.UTC(y, m - 1, d, h, min) - 3600000;
+              const check = new Date(recovered + 3600000);
+              if (check.getUTCFullYear() === y && check.getUTCMonth() === m - 1 &&
+                  check.getUTCDate() === d && check.getUTCHours() === h &&
+                  check.getUTCMinutes() === min) timestampMs = recovered;
+            }
+          }
 
           if (Number.isFinite(timestampMs) && timestampMs > 0) {
             const parts = new Intl.DateTimeFormat('en-GB', {
@@ -4941,8 +4970,10 @@
           if (button) button.classList.add('hidden');
           this.showToast('Purchase failed. Check your Task Wallet balance.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
         } else {
-          if (notice) notice.textContent = 'Still processing. Balance remains reserved. Check again later; do not submit another purchase.';
-          this.showToast('VTpass has not returned a final status yet.', 'warning');
+          if (notice) notice.textContent =
+            result.message ||
+            'Still processing. Balance remains reserved. Check again later; do not submit another purchase.';
+          this.showToast(result.message || 'VTpass has not returned a final status yet.', 'warning');
         }
       } catch (error) { this.showToast('Status check: ' + (error?.message || 'Please try again.'), 'error'); }
       finally {
