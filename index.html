@@ -656,7 +656,7 @@
 
         <div>
           <label for="airtimeNetworkInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Mobile Network</label>
-          <select id="airtimeNetworkInput" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400">
+          <select id="airtimeNetworkInput" onchange="App.onAirtimeNetworkChange()" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400">
             <option value="">Select network</option>
             <option value="mtn">MTN</option>
             <option value="airtel">Airtel</option>
@@ -680,21 +680,12 @@
 
         <div id="dataBundleGroup" class="hidden">
           <label for="airtimeDataBundleInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Data Bundle</label>
-          <select id="airtimeDataBundleInput" disabled class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-400">
-            <option value="">Data bundles will load when provider connection is enabled</option>
-          </select>
-          <p class="text-[11px] text-gray-500 mt-1.5">Available plans and prices will be fetched directly from the provider.</p>
+          <select id="airtimeDataBundleInput" disabled onchange="App.updateAirtimePurchaseButton()" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-400"><option value="">Select a network first</option></select><p id="airtimeDataBundleHint" class="text-[11px] text-gray-500 mt-1.5">Available plans and prices are loaded directly from VTpass.</p>
         </div>
 
         <div>
           <label for="airtimePhoneInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Phone Number</label>
-          <input id="airtimePhoneInput" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="Enter 11-digit phone number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-sky-400"/>
-        </div>
-
-        <button type="button" disabled class="w-full py-3.5 rounded-2xl bg-gray-700 text-gray-400 font-bold text-sm cursor-not-allowed">
-          Purchases Coming Soon
-        </button>
-        <p class="text-center text-[11px] text-gray-500">Purchases will be enabled after VTpass setup and secure payment integration are complete.</p>
+          <input id="airtimePhoneInput" type="tel" inputmode="numeric" autocomplete="tel" maxlength="11" oninput="App.updateAirtimePurchaseButton()" placeholder="Enter 11-digit phone number" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-sky-400"/></div><div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3"><div class="flex items-center justify-between gap-2"><span class="text-xs text-gray-400">Payment source</span><strong class="text-xs text-emerald-300">Task Wallet only</strong></div><p class="text-[10px] text-gray-500 mt-1">Confirm the network, phone number and amount before purchasing.</p></div><button type="button" id="airtimePurchaseBtn" onclick="App.submitAirtimePurchase()" disabled class="w-full py-3.5 rounded-2xl bg-gray-700 text-gray-400 font-bold text-sm cursor-not-allowed transition">Enter purchase details</button><button type="button" id="airtimeCheckStatusBtn" onclick="App.checkAirtimePurchaseStatus()" class="hidden w-full py-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-200 font-bold text-sm">Check Pending Purchase</button><p id="airtimePurchaseNotice" class="text-center text-[11px] text-gray-500" aria-live="polite">Airtime: minimum ₦200 in ₦100 steps. Data: choose an available bundle.</p>
       </div>
     </section>
 
@@ -4729,6 +4720,224 @@
         // reward-ad returns and preserve the original protected-ad workflow.
       }
     };
+
+    // ================================================================
+    // VTpass Airtime/Data Mini App integration
+    // ================================================================
+    Object.assign(API_CONFIG.COMMANDS, {
+      DATA_VARIATIONS: 'ma_data_variations',
+      AIRTIME_PURCHASE: 'ma_airtime_purchase',
+      AIRTIME_PURCHASE_STATUS: 'ma_airtime_purchase_status'
+    });
+    Object.assign(App.state, {
+      airtimePurchaseType: 'airtime',
+      airtimeDataVariations: [],
+      airtimeDataNetwork: '',
+      airtimeDataLoading: false,
+      airtimePurchaseBusy: false,
+      airtimePendingRequestId: ''
+    });
+
+    App.unwrapAirtimeResponse = function(response) {
+      let data = response;
+      for (let depth = 0; depth < 6; depth++) {
+        if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { break; } }
+        if (!data || typeof data !== 'object' || Array.isArray(data)) break;
+        const nested = data.data || data.result || data.body || data.response;
+        if (nested !== undefined && nested !== null) data = nested; else break;
+      }
+      return data;
+    };
+
+    App.getAirtimeVariations = function(data) {
+      return [data?.content?.varations, data?.content?.variations, data?.varations, data?.variations, data?.data?.content?.varations, data?.data?.content?.variations].find(Array.isArray) || [];
+    };
+
+    App.onAirtimeNetworkChange = function() {
+      const network = document.getElementById('airtimeNetworkInput')?.value || '';
+      this.state.airtimeDataNetwork = '';
+      this.state.airtimeDataVariations = [];
+      const select = document.getElementById('airtimeDataBundleInput');
+      if (select) { select.disabled = true; select.innerHTML = '<option value="">Select a network first</option>'; }
+      if (this.state.airtimePurchaseType === 'data' && network) void this.loadAirtimeDataVariations(network, true);
+      else this.updateAirtimePurchaseButton();
+    };
+
+    App.setAirtimePurchaseType = function(type) {
+      if (!['airtime', 'data'].includes(type)) return;
+      BOT_BRIDGE.haptic('light');
+      this.state.airtimePurchaseType = type;
+      const isAirtime = type === 'airtime';
+      document.getElementById('airtimeAmountGroup').classList.toggle('hidden', !isAirtime);
+      document.getElementById('dataBundleGroup').classList.toggle('hidden', isAirtime);
+      document.getElementById('airtimeTypeButton').className = isAirtime
+        ? 'py-3 rounded-2xl border-2 border-sky-400 bg-sky-500/10 text-sky-200 text-sm font-bold transition'
+        : 'py-3 rounded-2xl border border-gray-700 bg-gray-950 text-gray-300 text-sm font-semibold transition';
+      document.getElementById('dataTypeButton').className = !isAirtime
+        ? 'py-3 rounded-2xl border-2 border-sky-400 bg-sky-500/10 text-sky-200 text-sm font-bold transition'
+        : 'py-3 rounded-2xl border border-gray-700 bg-gray-950 text-gray-300 text-sm font-semibold transition';
+      const network = document.getElementById('airtimeNetworkInput').value;
+      if (!isAirtime && network) void this.loadAirtimeDataVariations(network);
+      this.updateAirtimePurchaseButton();
+    };
+
+    App.loadAirtimeDataVariations = async function(network, force = false) {
+      const select = document.getElementById('airtimeDataBundleInput');
+      const hint = document.getElementById('airtimeDataBundleHint');
+      if (!select || !network) return;
+      if (!force && this.state.airtimeDataNetwork === network && this.state.airtimeDataVariations.length) return;
+      this.state.airtimeDataNetwork = network;
+      this.state.airtimeDataVariations = [];
+      this.state.airtimeDataLoading = true;
+      select.disabled = true;
+      select.innerHTML = '<option value="">Loading available bundles…</option>';
+      if (hint) hint.textContent = 'Connecting securely to VTpass…';
+      this.updateAirtimePurchaseButton();
+      try {
+        const serviceID = network === '9mobile' ? 'etisalat-data' : network + '-data';
+        const raw = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.DATA_VARIATIONS, { network, service_id: serviceID, serviceID }, { allowSendDataFallback: false, timeoutMs: 25000 });
+        const data = this.unwrapAirtimeResponse(raw);
+        if (!data || data.ok === false) throw new Error(data?.error || 'Could not load data bundles.');
+        const rows = this.getAirtimeVariations(data);
+        if (!rows.length) throw new Error(data?.error || 'No bundles were returned for this network.');
+        this.state.airtimeDataVariations = rows.map(item => ({
+          code: String(item.variation_code || item.variationCode || item.code || ''),
+          name: String(item.name || item.variation_name || item.description || item.variation_code || 'Data bundle'),
+          amount: Number(item.variation_amount ?? item.amount ?? item.price ?? 0)
+        })).filter(item => item.code && Number.isFinite(item.amount) && item.amount > 0);
+        if (!this.state.airtimeDataVariations.length) throw new Error('VTpass returned no valid bundle prices.');
+        select.innerHTML = '<option value="">Choose a data bundle</option>' + this.state.airtimeDataVariations.map(item =>
+          '<option value="' + this.escapeAttr(item.code) + '">' + this.escapeHTML(item.name) + ' — ' + this.escapeHTML(this.formatMoney(item.amount)) + '</option>'
+        ).join('');
+        select.disabled = false;
+        select.classList.remove('text-gray-400');
+        select.classList.add('text-white');
+        if (hint) hint.textContent = this.state.airtimeDataVariations.length + ' available bundles. Select one to continue.';
+      } catch (error) {
+        console.error('VTpass data bundle loading failed:', error);
+        select.innerHTML = '<option value="">Unable to load bundles — change network to retry</option>';
+        if (hint) hint.textContent = error?.message || 'Unable to load bundles. Please try again.';
+        this.showToast('Data bundles could not load: ' + (error?.message || 'Please try again.'), 'error');
+      } finally {
+        this.state.airtimeDataLoading = false;
+        this.updateAirtimePurchaseButton();
+      }
+    };
+
+    App.updateAirtimePurchaseButton = function() {
+      const button = document.getElementById('airtimePurchaseBtn');
+      if (!button) return;
+      const type = this.state.airtimePurchaseType || 'airtime';
+      const network = document.getElementById('airtimeNetworkInput')?.value || '';
+      const phone = String(document.getElementById('airtimePhoneInput')?.value || '').replace(/\D/g, '');
+      const amount = Number(document.getElementById('airtimeAmountInput')?.value || 0);
+      const code = document.getElementById('airtimeDataBundleInput')?.value || '';
+      const bundle = this.state.airtimeDataVariations.find(item => item.code === code);
+      const validAmount = type === 'airtime' ? Number.isSafeInteger(amount) && amount >= 200 && amount % 100 === 0 : !!bundle;
+      const total = type === 'airtime' ? amount : Number(bundle?.amount || 0);
+      const balance = Number(this.state.user.task_earnings || 0);
+      const valid = !!network && /^0\d{10}$/.test(phone) && validAmount && balance >= total &&
+        !this.state.airtimePurchaseBusy && !this.state.airtimeDataLoading && !this.state.airtimePendingRequestId;
+      button.disabled = !valid;
+      button.className = valid
+        ? 'w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-bold text-sm transition active:scale-[0.99]'
+        : 'w-full py-3.5 rounded-2xl bg-gray-700 text-gray-400 font-bold text-sm cursor-not-allowed transition';
+      button.textContent = this.state.airtimePurchaseBusy ? 'Processing purchase…'
+        : this.state.airtimePendingRequestId ? 'Purchase Under Review'
+        : !network ? 'Select a network'
+        : !/^0\d{10}$/.test(phone) ? 'Enter valid 11-digit phone'
+        : !validAmount ? (type === 'airtime' ? 'Enter valid airtime amount' : 'Select a data bundle')
+        : balance < total ? 'Insufficient Task Wallet balance'
+        : 'Buy ' + (type === 'airtime' ? 'Airtime' : 'Data') + ' — ' + this.formatMoney(total);
+    };
+
+    App.submitAirtimePurchase = async function() {
+      if (this.state.airtimePurchaseBusy || this.state.airtimePendingRequestId) return;
+      const type = this.state.airtimePurchaseType || 'airtime';
+      const network = document.getElementById('airtimeNetworkInput').value;
+      const phone = String(document.getElementById('airtimePhoneInput').value || '').replace(/\D/g, '');
+      const amountInput = document.getElementById('airtimeAmountInput');
+      const amount = Number(amountInput.value || 0);
+      const code = document.getElementById('airtimeDataBundleInput').value;
+      const bundle = this.state.airtimeDataVariations.find(item => item.code === code);
+      const total = type === 'airtime' ? amount : Number(bundle?.amount || 0);
+      const balance = Number(this.state.user.task_earnings || 0);
+      if (!network) { this.showToast('Select a mobile network.', 'warning'); return; }
+      if (!/^0\d{10}$/.test(phone)) { this.showToast('Enter a valid Nigerian 11-digit phone number.', 'warning'); return; }
+      if (type === 'airtime' && (!this.validateAirtimeAmountInput(amountInput) || !Number.isSafeInteger(amount))) { this.showToast('Airtime must be at least ₦200 and in ₦100 increments.', 'warning'); return; }
+      if (type === 'data' && !bundle) { this.showToast('Select an available data bundle.', 'warning'); return; }
+      if (!Number.isFinite(balance) || balance < total) { this.showToast('Insufficient Task Wallet balance.', 'error'); return; }
+      if (!window.confirm('Confirm ' + type + ' purchase\nNetwork: ' + network.toUpperCase() + '\nPhone: ' + phone + '\nAmount: ' + this.formatMoney(total) + '\nPayment: Task Wallet\n\nContinue?')) return;
+      this.state.airtimePurchaseBusy = true;
+      this.updateAirtimePurchaseButton();
+      const notice = document.getElementById('airtimePurchaseNotice');
+      if (notice) notice.textContent = 'Submitting securely. Please do not close the Mini App.';
+      BOT_BRIDGE.haptic('light');
+      try {
+        const payload = { purchase_type: type, type, wallet: 'task', network, phone, amount: total,
+          ...(type === 'data' ? { variation_code: bundle.code, variation_name: bundle.name, variation_amount: bundle.amount } : {}) };
+        const raw = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.AIRTIME_PURCHASE, payload, { allowSendDataFallback: false, timeoutMs: 60000 });
+        const result = this.unwrapAirtimeResponse(raw);
+        if (!result || result.ok !== true) throw new Error(result?.error || result?.message || 'The server did not accept the purchase.');
+        const requestId = String(result.request_id || result.requestId || result.reference || '');
+        const status = String(result.status || result.provider_status || '').toLowerCase();
+        if (['delivered','success','successful','completed'].includes(status) || result.delivered === true) {
+          if (notice) notice.textContent = 'Purchase successful. Reference: ' + (requestId || 'confirmed');
+          this.showToast('Purchase successful. Top-up processed.', 'success'); BOT_BRIDGE.haptic('success'); await this.syncAll(false);
+        } else if (['failed','failure','refunded','reversed'].includes(status) || result.refunded === true) {
+          if (notice) notice.textContent = 'Purchase failed. Check your Task Wallet balance and transaction history for the refund.';
+          this.showToast('Purchase failed. Refund reconciliation has been requested.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
+        } else if (requestId) {
+          this.state.airtimePendingRequestId = requestId;
+          document.getElementById('airtimeCheckStatusBtn')?.classList.remove('hidden');
+          if (notice) notice.textContent = 'Purchase is processing. Your debit remains reserved until VTpass confirms the result. Do not submit again.';
+          this.showToast('Purchase is processing. Do not retry yet.', 'warning');
+        } else throw new Error('No final status or request reference was returned. Contact support before retrying.');
+      } catch (error) {
+        console.error('Airtime/data purchase failed:', error);
+        if (notice) notice.textContent = error?.message || 'Purchase request failed.';
+        this.showToast('Purchase request: ' + (error?.message || 'Please try again.').slice(0, 220), 'error'); BOT_BRIDGE.haptic('error');
+      } finally { this.state.airtimePurchaseBusy = false; this.updateAirtimePurchaseButton(); }
+    };
+
+    App.checkAirtimePurchaseStatus = async function() {
+      const requestId = String(this.state.airtimePendingRequestId || '');
+      if (!requestId) return;
+      const button = document.getElementById('airtimeCheckStatusBtn');
+      if (button) { button.disabled = true; button.textContent = 'Checking…'; }
+      try {
+        const raw = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.AIRTIME_PURCHASE_STATUS, { request_id: requestId }, { allowSendDataFallback: false, timeoutMs: 45000 });
+        const result = this.unwrapAirtimeResponse(raw);
+        if (!result || result.ok !== true) throw new Error(result?.error || 'Could not verify this purchase yet.');
+        const status = String(result.status || result.provider_status || '').toLowerCase();
+        const notice = document.getElementById('airtimePurchaseNotice');
+        if (['delivered','success','successful','completed'].includes(status) || result.delivered === true) {
+          this.state.airtimePendingRequestId = '';
+          if (notice) notice.textContent = 'Purchase successful. Reference: ' + requestId;
+          if (button) button.classList.add('hidden');
+          this.showToast('Purchase confirmed successful.', 'success'); BOT_BRIDGE.haptic('success'); await this.syncAll(false);
+        } else if (['failed','failure','refunded','reversed'].includes(status) || result.refunded === true) {
+          this.state.airtimePendingRequestId = '';
+          if (notice) notice.textContent = 'Purchase failed. Check your Task Wallet balance for the refund.';
+          if (button) button.classList.add('hidden');
+          this.showToast('Purchase failed. Check your Task Wallet balance.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
+        } else {
+          if (notice) notice.textContent = 'Still processing. Balance remains reserved. Check again later; do not submit another purchase.';
+          this.showToast('VTpass has not returned a final status yet.', 'warning');
+        }
+      } catch (error) { this.showToast('Status check: ' + (error?.message || 'Please try again.'), 'error'); }
+      finally {
+        if (button && !button.classList.contains('hidden')) { button.disabled = false; button.textContent = 'Check Pending Purchase'; }
+        this.updateAirtimePurchaseButton();
+      }
+    };
+
+    App.renderAirtimePage = function() {
+      const taskBalance = this.state.user.task_earnings;
+      document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
+      this.updateAirtimePurchaseButton();
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
       MMH_RANDOM_AD.init();
       App.init().catch(error => {
