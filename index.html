@@ -2552,7 +2552,15 @@
       setAirtimeAmount(amount) {
         const input = document.getElementById('airtimeAmountInput');
         if (!input) return;
-        input.value = String(amount);
+        const currentAmount = Number(String(input.value || '').replace(/[^0-9]/g, '')) || 0;
+        const increment = Number(amount);
+        if (!Number.isSafeInteger(increment) || increment <= 0) return;
+        const nextAmount = currentAmount + increment;
+        if (!Number.isSafeInteger(nextAmount)) {
+          this.showToast('The airtime amount is too large.', 'warning');
+          return;
+        }
+        input.value = String(nextAmount);
         input.dispatchEvent(new Event('input', { bubbles: true }));
         BOT_BRIDGE.haptic('light');
       },
