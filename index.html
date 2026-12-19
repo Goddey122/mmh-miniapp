@@ -646,15 +646,11 @@
 
         <div>
           <label class="block text-xs font-semibold text-gray-300 mb-2">Select payment wallet</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="airtimeTaskWallet" onclick="App.selectAirtimeWallet('task')" class="p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition">
+          <div class="grid grid-cols-1 gap-2">
+            <div id="airtimeTaskWallet" class="p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 text-left">
               <span class="block text-[10px] uppercase font-semibold text-emerald-300">Task Wallet</span>
               <span id="airtimeTaskBalance" class="block text-sm font-bold font-mono text-white mt-1">—</span>
-            </button>
-            <button type="button" id="airtimeReferralWallet" onclick="App.selectAirtimeWallet('referral')" class="p-3 rounded-2xl border border-gray-700 bg-gray-950 text-left transition">
-              <span class="block text-[10px] uppercase font-semibold text-amber-300">Referral Wallet</span>
-              <span id="airtimeReferralBalance" class="block text-sm font-bold font-mono text-white mt-1">—</span>
-            </button>
+            </div>
           </div>
         </div>
 
@@ -2584,23 +2580,9 @@
           : 'py-3 rounded-2xl border border-gray-700 bg-gray-950 text-gray-300 text-sm font-semibold transition';
       },
 
-      selectAirtimeWallet(walletType) {
-        if (!['task', 'referral'].includes(walletType)) return;
-        BOT_BRIDGE.haptic('light');
-        const task = walletType === 'task';
-        document.getElementById('airtimeTaskWallet').className = task
-          ? 'p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-500/10 text-left transition'
-          : 'p-3 rounded-2xl border border-gray-700 bg-gray-950 text-left transition';
-        document.getElementById('airtimeReferralWallet').className = !task
-          ? 'p-3 rounded-2xl border-2 border-amber-400 bg-amber-500/10 text-left transition'
-          : 'p-3 rounded-2xl border border-gray-700 bg-gray-950 text-left transition';
-      },
-
       renderAirtimePage() {
         const taskBalance = this.state.user.task_earnings;
-        const referralBalance = this.state.user.referral_balance;
         document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
-        document.getElementById('airtimeReferralBalance').textContent = this.formatMoney(referralBalance);
       },
 
       /**
