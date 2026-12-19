@@ -4735,7 +4735,7 @@
       airtimeDataNetwork: '',
       airtimeDataLoading: false,
       airtimePurchaseBusy: false,
-      airtimePendingRequestId: ''
+      airtimePendingRequestId: (() => { try { return localStorage.getItem('mmh_airtime_pending_request') || ''; } catch (e) { return ''; } })()
     });
 
     App.unwrapAirtimeResponse = function(response) {
@@ -4889,6 +4889,7 @@
           this.showToast('Purchase failed. Refund reconciliation has been requested.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
         } else if (requestId) {
           this.state.airtimePendingRequestId = requestId;
+          try { localStorage.setItem('mmh_airtime_pending_request', requestId); } catch (e) {}
           document.getElementById('airtimeCheckStatusBtn')?.classList.remove('hidden');
           if (notice) notice.textContent = 'Purchase is processing. Your debit remains reserved until VTpass confirms the result. Do not submit again.';
           this.showToast('Purchase is processing. Do not retry yet.', 'warning');
@@ -4913,11 +4914,13 @@
         const notice = document.getElementById('airtimePurchaseNotice');
         if (['delivered','success','successful','completed'].includes(status) || result.delivered === true) {
           this.state.airtimePendingRequestId = '';
+          try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
           if (notice) notice.textContent = 'Purchase successful. Reference: ' + requestId;
           if (button) button.classList.add('hidden');
           this.showToast('Purchase confirmed successful.', 'success'); BOT_BRIDGE.haptic('success'); await this.syncAll(false);
         } else if (['failed','failure','refunded','reversed'].includes(status) || result.refunded === true) {
           this.state.airtimePendingRequestId = '';
+          try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
           if (notice) notice.textContent = 'Purchase failed. Check your Task Wallet balance for the refund.';
           if (button) button.classList.add('hidden');
           this.showToast('Purchase failed. Check your Task Wallet balance.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
@@ -4935,6 +4938,7 @@
     App.renderAirtimePage = function() {
       const taskBalance = this.state.user.task_earnings;
       document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
+      if (this.state.airtimePendingRequestId) document.getElementById('airtimeCheckStatusBtn')?.classList.remove('hidden');
       this.updateAirtimePurchaseButton();
     };
 
