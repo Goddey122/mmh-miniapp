@@ -1241,7 +1241,8 @@
       BOT_USERNAME: 'MakeMoneyHubBot',
       SETTINGS_KEY: 'mmh_platform_settings',
       // Paste your Telebot Creator Webhook / API endpoint URL here (or pass via ?api=... URL param)
-      WEBHOOK_URL: 'https://mmh-api-bridge-v2.goddeychinonso122.workers.dev',
+      WEBHOOK_URL: 'https://mmh-api-bridge.goddeychinonso122.workers.dev',
+      AIRTIME_WEBHOOK_URL: 'https://mmh-api-bridge-v2.goddeychinonso122.workers.dev',
       COMMANDS: {
         HOME: 'ma_home',
         TASKS: 'ma_dynamic_tasks',
@@ -1338,8 +1339,15 @@
           payload
         };
 
+        // Keep all established MMH commands on the original live Worker.
+        // Route only the new VTpass Airtime/Data commands through isolated V2.
+        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status'];
+        const webhookUrl = airtimeCommands.includes(command)
+          ? API_CONFIG.AIRTIME_WEBHOOK_URL
+          : API_CONFIG.WEBHOOK_URL;
+
         // 1. If Webhook API URL is configured, perform live HTTPS sync
-        if (API_CONFIG.WEBHOOK_URL) {
+        if (webhookUrl) {
           const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 0;
           let timeoutId = null;
@@ -1348,7 +1356,7 @@
           }
 
           try {
-            const response = await fetch(API_CONFIG.WEBHOOK_URL, {
+            const response = await fetch(webhookUrl, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -1875,27 +1883,16 @@
         `;
       },
 
-      showAccessCheckFailure(error = null) {
+      showAccessCheckFailure() {
         const gate = document.getElementById('accountAccessGate');
         if (!gate || document.body.classList.contains('mmh-restricted')) return;
         document.body.classList.add('mmh-boot-check');
-
-        // Show a safe, concise diagnostic instead of incorrectly blaming the
-        // user's internet connection. Never expose request headers or secrets.
-        const rawMessage = error && error.message
-          ? String(error.message)
-          : 'The account verification request did not return a successful response.';
-        const diagnostic = this.escapeHTML(rawMessage.slice(0, 260));
-
         gate.innerHTML = `
           <div class="gate-card">
             <div style="font-size:48px;margin-bottom:16px">⚠️</div>
             <h1 style="font-size:23px;font-weight:800;margin:0 0 10px">Unable to Verify Account</h1>
-            <p style="font-size:15px;line-height:1.6;color:#4b5563;margin:0 0 12px">
-              Account verification did not complete. This does not necessarily mean your internet connection is the problem.
-            </p>
-            <p style="font-size:12px;line-height:1.55;color:#6b7280;background:#f3f4f6;border-radius:12px;padding:10px;margin:0 0 16px;overflow-wrap:anywhere">
-              Diagnostic: ${diagnostic}
+            <p style="font-size:15px;line-height:1.6;color:#4b5563;margin:0">
+              We could not verify your account right now. Please check your connection and try again.
             </p>
             <button type="button" class="gate-support" onclick="window.location.reload()">Try Again</button>
           </div>
@@ -1971,9 +1968,7 @@
           if (boardRes) this.applyBotPayload(boardRes, API_CONFIG.COMMANDS.BOARD);
 
           if (!homeRes || homeRes.ok !== true) {
-            const homeFailure = homeError ||
-              new Error(homeRes?.error || homeRes?.message || 'The HOME command returned no successful account-verification response.');
-            this.showAccessCheckFailure(homeFailure);
+            this.showAccessCheckFailure();
             return;
           }
 
