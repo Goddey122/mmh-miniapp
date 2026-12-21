@@ -180,6 +180,28 @@
     }
 
 
+
+    /* MAKE MONEY HUB first-run onboarding; displayed only after account access passes. */
+    #mmhOnboarding { position:fixed; inset:0; z-index:100001; display:none; align-items:center; justify-content:center; padding:16px; background:#edf4ff; color:#101b35; font-family:'Inter',system-ui,sans-serif; }
+    #mmhOnboarding .onboard-shell { width:100%; max-width:520px; min-height:min(780px, calc(100dvh - 32px)); display:flex; flex-direction:column; justify-content:space-between; padding:18px 18px 14px; border-radius:28px; background:linear-gradient(160deg,#f4f8ff 0%,#e5efff 100%); box-shadow:0 24px 80px rgba(0,0,0,.28); overflow:hidden; }
+    #mmhOnboarding .onboard-top { display:flex; align-items:center; justify-content:space-between; }
+    #mmhOnboarding .onboard-logo { width:48px;height:48px;object-fit:contain; }
+    #mmhOnboarding .onboard-skip { border:0;background:transparent;color:#2865ce;font-weight:800;padding:10px 12px; }
+    #mmhOnboarding .onboard-main { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:22px 4px; }
+    #mmhOnboarding .onboard-icon { width:116px;height:116px;border-radius:34px;display:flex;align-items:center;justify-content:center;font-size:54px;color:#071b42;background:linear-gradient(145deg,#b8d8ff,#3478e8);box-shadow:0 0 0 12px rgba(83,145,239,.10),0 18px 35px rgba(48,105,201,.22);margin-bottom:34px; }
+    #mmhOnboarding .onboard-title { font-size:clamp(24px,6vw,30px);line-height:1.15;font-weight:900;letter-spacing:-.7px;color:#101b35;margin:0 0 14px; }
+    #mmhOnboarding .onboard-desc { max-width:390px;font-size:15px;line-height:1.65;color:#64748b;margin:0; }
+    #mmhOnboarding .onboard-points { width:100%;max-width:420px;margin-top:28px;padding:12px;border-radius:22px;background:linear-gradient(145deg,#173f8c,#071b43);box-shadow:0 14px 28px rgba(17,54,120,.18); }
+    #mmhOnboarding .onboard-point { display:flex;align-items:center;gap:12px;text-align:left;padding:13px 12px;border-radius:14px;background:rgba(3,17,47,.62);color:#f4f8ff;font-size:13px;font-weight:700; }
+    #mmhOnboarding .onboard-point + .onboard-point { margin-top:8px; }
+    #mmhOnboarding .onboard-point-icon { width:28px;flex:0 0 28px;text-align:center;font-size:18px; }
+    #mmhOnboarding .onboard-bottom { padding-top:12px; }
+    #mmhOnboarding .onboard-dots { display:flex;justify-content:center;align-items:center;gap:9px;margin:0 0 22px; }
+    #mmhOnboarding .onboard-dot { width:9px;height:9px;border-radius:99px;background:#cbd5e1;transition:all .2s; }
+    #mmhOnboarding .onboard-dot.active { width:30px;background:#3478e8; }
+    #mmhOnboarding .onboard-next { width:100%;border:0;border-radius:18px;padding:16px 18px;background:linear-gradient(100deg,#b8d8ff,#3478e8);color:#071b42;font-size:17px;font-weight:900;box-shadow:0 10px 22px rgba(52,120,232,.18); }
+    @media(max-height:700px){ #mmhOnboarding .onboard-shell{min-height:calc(100dvh - 20px);padding:12px;} #mmhOnboarding .onboard-icon{width:86px;height:86px;font-size:42px;margin-bottom:22px;} #mmhOnboarding .onboard-main{padding:12px 4px;} #mmhOnboarding .onboard-points{margin-top:18px;} }
+
   </style>
 </head>
 <body class="antialiased min-h-screen mmh-boot-check">
