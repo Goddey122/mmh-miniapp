@@ -4971,8 +4971,15 @@
           if (notice) notice.textContent = 'Purchase successful. Reference: ' + (requestId || 'confirmed');
           this.showToast('Purchase successful. Top-up processed.', 'success'); BOT_BRIDGE.haptic('success'); await this.syncAll(false);
         } else if (['failed','failure','refunded','reversed'].includes(status) || result.refunded === true) {
-          if (notice) notice.textContent = 'Purchase failed. Check your Task Wallet balance and transaction history for the refund.';
-          this.showToast('Purchase failed. Refund reconciliation has been requested.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
+          const refundConfirmed = result.refunded === true || result.refund_applied === true ||
+            result.finalization?.refunded === true || result.finalization?.refund_applied === true ||
+            String(result.finalization?.status || '').toLowerCase() === 'refunded';
+          const refundAmount = Number(result.amount || result.finalization?.refund_amount || result.finalization?.amount || total);
+          const refundText = refundConfirmed
+            ? this.formatMoney(refundAmount) + ' refunded to your Task Wallet.'
+            : 'Check your Task Wallet transaction history for the refund confirmation.';
+          if (notice) notice.textContent = 'Purchase failed. ' + refundText;
+          this.showToast('Purchase failed. ' + refundText, 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
         } else if (requestId) {
           this.state.airtimePendingRequestId = requestId;
           try { localStorage.setItem('mmh_airtime_pending_request', requestId); } catch (e) {}
@@ -5007,9 +5014,16 @@
         } else if (['failed','failure','refunded','reversed'].includes(status) || result.refunded === true) {
           this.state.airtimePendingRequestId = '';
           try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
-          if (notice) notice.textContent = 'Purchase failed. Check your Task Wallet balance for the refund.';
+          const refundConfirmed = result.refunded === true || result.refund_applied === true ||
+            result.finalization?.refunded === true || result.finalization?.refund_applied === true ||
+            String(result.finalization?.status || '').toLowerCase() === 'refunded';
+          const refundAmount = Number(result.amount || result.finalization?.refund_amount || result.finalization?.amount || 0);
+          const refundText = refundConfirmed
+            ? this.formatMoney(refundAmount) + ' refunded to your Task Wallet.'
+            : 'Check your Task Wallet transaction history for the refund confirmation.';
+          if (notice) notice.textContent = 'Purchase failed. ' + refundText;
           if (button) button.classList.add('hidden');
-          this.showToast('Purchase failed. Check your Task Wallet balance.', 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
+          this.showToast('Purchase failed. ' + refundText, 'error'); BOT_BRIDGE.haptic('error'); await this.syncAll(false);
         } else {
           if (notice) notice.textContent =
             result.message ||
