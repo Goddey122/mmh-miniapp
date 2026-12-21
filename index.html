@@ -5026,7 +5026,42 @@
     App.renderAirtimePage = function() {
       const taskBalance = this.state.user.task_earnings;
       document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
-      if (this.state.airtimePendingRequestId) document.getElementById('airtimeCheckStatusBtn')?.classList.remove('hidden');
+
+      // Recover a timed-out airtime request from the synced transaction ledger.
+      // The original purchase response may have timed out before localStorage
+      // received its request ID, even though TBC saved the pending debit.
+      const isFinalAirtimeStatus = value =>
+        ['delivered','success','successful','completed','failed','failure','refunded','reversed'].includes(String(value || '').toLowerCase());
+      const pendingLedgerEntry = (Array.isArray(this.state.transactions) ? this.state.transactions : [])
+        .find(tx => {
+          if (!tx || typeof tx !== 'object') return false;
+          const requestId = String(tx.request_id || tx.requestId || tx.reference || tx.ref || tx.request_reference || '').trim();
+          if (!/^[0-9]{12}[A-Za-z0-9]+$/.test(requestId)) return false;
+          const description = [tx.type, tx.transaction, tx.source, tx.category, tx.action, tx.description, tx.purchase_type, tx.service_id, tx.network]
+            .filter(Boolean).join(' ').toLowerCase();
+          const isAirtime = /airtime|vtpass|mobile top.?up/.test(description);
+          const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
+          const pending = !status || /pending|processing|reserved|review|uncertain/.test(status);
+          return isAirtime && pending && !isFinalAirtimeStatus(status);
+        });
+
+      if (!this.state.airtimePendingRequestId && pendingLedgerEntry) {
+        const recoveredId = String(
+          pendingLedgerEntry.request_id || pendingLedgerEntry.requestId ||
+          pendingLedgerEntry.reference || pendingLedgerEntry.ref ||
+          pendingLedgerEntry.request_reference
+        ).trim();
+        this.state.airtimePendingRequestId = recoveredId;
+        try { localStorage.setItem('mmh_airtime_pending_request', recoveredId); } catch (e) {}
+      }
+
+      const checkButton = document.getElementById('airtimeCheckStatusBtn');
+      if (checkButton) {
+        const hasPendingId = Boolean(this.state.airtimePendingRequestId);
+        checkButton.classList.toggle('hidden', !hasPendingId);
+        checkButton.disabled = false;
+        checkButton.textContent = 'Check Pending Purchase';
+      }
       this.updateAirtimePurchaseButton();
     };
 
