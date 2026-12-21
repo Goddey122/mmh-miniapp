@@ -639,6 +639,15 @@
         </div>
       </div>
 
+      <div id="airtimeManualReviewPanel" class="hidden rounded-3xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div><h3 class="text-sm font-bold text-amber-200">Airtime Manual Review</h3><p class="text-[11px] text-gray-400">Admin-only wallet reconciliation queue</p></div>
+          <button type="button" onclick="App.loadAirtimeManualReviews()" id="airtimeManualReviewRefresh" class="px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs font-bold">Refresh</button>
+        </div>
+        <p id="airtimeManualReviewMessage" class="text-xs text-gray-400">Review cases that need administrator attention.</p>
+        <div id="airtimeManualReviewList" class="space-y-2"></div>
+      </div>
+
       <div class="rounded-3xl border border-sky-500/25 bg-sky-500/10 p-3.5 flex items-start gap-3">
         <span class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12a2 2 0 012 2v16H4V5a2 2 0 012-2zm4 14h4m-4-9h4"/></svg>
@@ -1355,7 +1364,7 @@
 
         // Keep all established MMH commands on the original live Worker.
         // Route only the new VTpass Airtime/Data commands through isolated V2.
-        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status'];
+        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status', 'ma_airtime_manual_reviews'];
         const webhookUrl = airtimeCommands.includes(command)
           ? API_CONFIG.AIRTIME_WEBHOOK_URL
           : API_CONFIG.WEBHOOK_URL;
@@ -5036,6 +5045,45 @@
       }
     };
 
+    App.loadAirtimeManualReviews = async function() {
+      const panel = document.getElementById("airtimeManualReviewPanel");
+      const list = document.getElementById("airtimeManualReviewList");
+      const message = document.getElementById("airtimeManualReviewMessage");
+      const button = document.getElementById("airtimeManualReviewRefresh");
+      const user = BOT_BRIDGE.getUser();
+      const adminIds = ["7965620283", "5302203230"];
+      if (!user || !adminIds.includes(String(user.id))) { if (panel) panel.classList.add("hidden"); return; }
+      if (panel) panel.classList.remove("hidden");
+      if (button) { button.disabled = true; button.textContent = "Loading…"; }
+      if (message) message.textContent = "Loading manual-review cases…";
+      try {
+        const result = await BOT_BRIDGE.callBot("ma_airtime_manual_reviews", {}, { allowSendDataFallback: false, timeoutMs: 30000 });
+        const reviews = Array.isArray(result?.reviews) ? result.reviews : [];
+        if (list) {
+          list.replaceChildren();
+          if (!reviews.length) {
+            const empty = document.createElement("p"); empty.className = "text-xs text-gray-400 rounded-xl bg-gray-950/60 p-3"; empty.textContent = "No Airtime/Data cases currently require manual review."; list.appendChild(empty);
+          } else {
+            reviews.forEach(item => {
+              const card = document.createElement("div"); card.className = "rounded-2xl border border-gray-700 bg-gray-950/70 p-3 space-y-1.5";
+              const heading = document.createElement("div"); heading.className = "flex items-center justify-between gap-2";
+              const id = document.createElement("strong"); id.className = "text-xs font-mono text-white break-all"; id.textContent = String(item.request_id || "Unknown request");
+              const state = document.createElement("span"); state.className = "text-[10px] font-bold text-amber-300"; state.textContent = "MANUAL REVIEW"; heading.append(id, state);
+              const details = document.createElement("p"); details.className = "text-[11px] text-gray-300"; details.textContent = "User ID: " + String(item.user_id || "—") + " · Amount: " + (Number(item.amount) > 0 ? "₦" + Number(item.amount).toLocaleString("en-NG") : "Not available");
+              const provider = document.createElement("p"); provider.className = "text-[11px] text-gray-400"; provider.textContent = "Provider: " + String(item.provider_status || "unknown") + " · Refund: " + String(item.refund_status || "unknown") + " · Applied: " + (item.refund_applied ? "Yes" : "No");
+              const reason = document.createElement("p"); reason.className = "text-[11px] text-rose-300 break-words"; reason.textContent = "Reason: " + String(item.reason || "Administrator review required");
+              card.append(heading, details, provider, reason); list.appendChild(card);
+            });
+          }
+        }
+        if (message) message.textContent = reviews.length + " case(s) need administrator attention.";
+      } catch (error) {
+        if (message) message.textContent = "Could not load the review queue: " + String(error?.message || error);
+      } finally {
+        if (button) { button.disabled = false; button.textContent = "Refresh"; }
+      }
+    };
+
     App.renderAirtimePage = function() {
       const taskBalance = this.state.user.task_earnings;
       document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
@@ -5076,6 +5124,12 @@
         checkButton.textContent = 'Check Pending Purchase';
       }
       this.updateAirtimePurchaseButton();
+      const currentUser = BOT_BRIDGE.getUser();
+      if (currentUser && ["7965620283", "5302203230"].includes(String(currentUser.id))) {
+        const panel = document.getElementById("airtimeManualReviewPanel");
+        if (panel) panel.classList.remove("hidden");
+        this.loadAirtimeManualReviews();
+      }
     };
 
     document.addEventListener('DOMContentLoaded', () => {
