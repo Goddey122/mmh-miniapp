@@ -1957,7 +1957,7 @@
               document.body.classList.remove('mmh-boot-check');
               const gate = document.getElementById('accountAccessGate');
               if (gate) gate.style.display = 'none';
-              window.showMMHTutorialWelcome();
+              window.showMMHOnboarding();
               if (!window.__mmhLoginWelcomeShown) {
                 window.__mmhLoginWelcomeShown = true;
                 this.showToast('👋 Welcome to MAKE MONEY HUB!', 'success');
@@ -4418,24 +4418,18 @@
     };
 
 
-    // Show the tutorial notice once per Mini App session, after account verification.
-    // The introduction walkthrough remains separate and opens after this notice is dismissed.
+    // Show the tutorial notice once per Mini App session, after the introduction walkthrough.
     window.closeMMHTutorialWelcome = function() {
       const modal = document.getElementById('mmhTutorialWelcome');
       if (modal) modal.style.display = 'none';
       try { sessionStorage.setItem('mmh_tutorial_welcome_seen', '1'); } catch (e) {}
-      if (typeof window.showMMHOnboarding === 'function') window.showMMHOnboarding();
     };
     window.showMMHTutorialWelcome = function() {
       let alreadySeen = false;
       try { alreadySeen = sessionStorage.getItem('mmh_tutorial_welcome_seen') === '1'; } catch (e) {}
-      if (alreadySeen) {
-        if (typeof window.showMMHOnboarding === 'function') window.showMMHOnboarding();
-        return;
-      }
+      if (alreadySeen) return;
       const modal = document.getElementById('mmhTutorialWelcome');
       if (modal) modal.style.display = 'flex';
-      else if (typeof window.showMMHOnboarding === 'function') window.showMMHOnboarding();
     };
 
     // Set mode to "new_or_inactive" after the all-user launch phase ends.
@@ -4452,12 +4446,12 @@
       readRecord(){const k=this.storageKey();if(!k)return null;try{return JSON.parse(localStorage.getItem(k)||'{}');}catch(e){return {}; }},
       writeRecord(r){const k=this.storageKey();if(k)try{localStorage.setItem(k,JSON.stringify(r));}catch(e){}},
       render(){const x=this.slides[this.index];document.getElementById('mmhOnboardingIcon').textContent=x.icon;document.getElementById('mmhOnboardingTitle').textContent=x.title;document.getElementById('mmhOnboardingDescription').textContent=x.description;document.getElementById('mmhOnboardingPoints').innerHTML=x.points.map(p=>'<div class="onboard-point"><span class="onboard-point-icon">'+p[0]+'</span><span>'+App.escapeHTML(p[1])+'</span></div>').join('');document.getElementById('mmhOnboardingDots').innerHTML=this.slides.map((p,i)=>'<span class="onboard-dot'+(i===this.index?' active':'')+'"></span>').join('');document.getElementById('mmhOnboardingBack').disabled=this.index===0;document.getElementById('mmhOnboardingNext').textContent=this.index===this.slides.length-1?'Get Started':'Next';},
-      show(){const r=this.readRecord();if(!r)return;const now=Date.now(),last=Number(r.lastSeen||0),isNew=!last,inactive=last>0&&now-last>this.inactivityMs,done=r.completedVersion===this.version;const eligible=!done||inactive;r.lastSeen=now;this.writeRecord(r);if(!eligible)return;this.index=0;this.render();const m=document.getElementById('mmhOnboarding');if(m)m.style.display='flex';},
-      finish(){const r=this.readRecord()||{};r.completedVersion=this.version;r.lastSeen=Date.now();this.writeRecord(r);const m=document.getElementById('mmhOnboarding');if(m)m.style.display='none';},
+      show(){const r=this.readRecord();if(!r)return false;const now=Date.now(),last=Number(r.lastSeen||0),isNew=!last,inactive=last>0&&now-last>this.inactivityMs,done=r.completedVersion===this.version;const eligible=!done||inactive;r.lastSeen=now;this.writeRecord(r);if(!eligible)return false;this.index=0;this.render();const m=document.getElementById('mmhOnboarding');if(m)m.style.display='flex';return true;},
+      finish(){const r=this.readRecord()||{};r.completedVersion=this.version;r.lastSeen=Date.now();this.writeRecord(r);const m=document.getElementById('mmhOnboarding');if(m)m.style.display='none';if(typeof window.showMMHTutorialWelcome==='function')window.showMMHTutorialWelcome();},
       previous(){if(this.index>0){this.index--;this.render();}},
       next(){if(this.index<this.slides.length-1){this.index++;this.render();}else this.finish();}
     };
-    window.showMMHOnboarding=function(){MMH_ONBOARDING.show();};
+    window.showMMHOnboarding=function(){const shown=MMH_ONBOARDING.show();if(!shown&&typeof window.showMMHTutorialWelcome==='function')window.showMMHTutorialWelcome();};
     window.nextMMHOnboarding=function(){MMH_ONBOARDING.next();};
     window.previousMMHOnboarding=function(){MMH_ONBOARDING.previous();};
     window.skipMMHOnboarding=function(){MMH_ONBOARDING.finish();};
