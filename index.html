@@ -1364,7 +1364,7 @@
 
         // Keep all established MMH commands on the original live Worker.
         // Route only the new VTpass Airtime/Data commands through isolated V2.
-        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status', 'ma_airtime_manual_reviews', 'ma_airtime_manual_review_resolve'];
+        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status', 'ma_airtime_manual_reviews', 'ma_airtime_manual_review_resolve', 'ma_airtime_manual_review_details'];
         const webhookUrl = airtimeCommands.includes(command)
           ? API_CONFIG.AIRTIME_WEBHOOK_URL
           : API_CONFIG.WEBHOOK_URL;
@@ -5092,7 +5092,7 @@
           if (!reviews.length) {
             const empty = document.createElement("p"); empty.className = "text-xs text-gray-400 rounded-xl bg-gray-950/60 p-3"; empty.textContent = "No Airtime/Data cases currently require manual review."; list.appendChild(empty);
           } else {
-            reviews.forEach(item => {
+            for (const item of reviews) {
               const card = document.createElement("div"); card.className = "rounded-2xl border border-gray-700 bg-gray-950/70 p-3 space-y-1.5";
               const heading = document.createElement("div"); heading.className = "flex items-center justify-between gap-2";
               const id = document.createElement("strong"); id.className = "text-xs font-mono text-white break-all"; id.textContent = String(item.request_id || "Unknown request");
@@ -5100,6 +5100,33 @@
               const details = document.createElement("p"); details.className = "text-[11px] text-gray-300"; details.textContent = "User ID: " + String(item.user_id || "—") + " · Amount: " + (Number(item.amount) > 0 ? "₦" + Number(item.amount).toLocaleString("en-NG") : "Not available");
               const provider = document.createElement("p"); provider.className = "text-[11px] text-gray-400"; provider.textContent = "Provider: " + String(item.provider_status || "unknown") + " · Refund: " + String(item.refund_status || "unknown") + " · Applied: " + (item.refund_applied ? "Yes" : "No");
               const reason = document.createElement("p"); reason.className = "text-[11px] text-rose-300 break-words"; reason.textContent = "Reason: " + String(item.reason || "Administrator review required");
+              const reconciliation = document.createElement("div"); reconciliation.className = "rounded-xl border border-sky-500/20 bg-sky-500/5 p-2.5 space-y-1.5";
+              const reconciliationTitle = document.createElement("p"); reconciliationTitle.className = "text-[11px] font-bold text-sky-200"; reconciliationTitle.textContent = "Wallet & transaction reconciliation";
+              const reconciliationBody = document.createElement("p"); reconciliationBody.className = "text-[11px] text-gray-300"; reconciliationBody.textContent = "Loading the user's Task Wallet and matching purchase/refund records…";
+              reconciliation.append(reconciliationTitle, reconciliationBody);
+              try {
+                const lookup = await BOT_BRIDGE.callBot("ma_airtime_manual_review_details", { request_id: String(item.request_id || "") }, { allowSendDataFallback: false, timeoutMs: 30000 });
+                const d = lookup?.details || {};
+                const money = value => "₦" + Number(value || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const debit = d.debit && typeof d.debit === "object" ? d.debit : null;
+                const refund = d.refund && typeof d.refund === "object" ? d.refund : null;
+                const lines = [
+                  "Current Task Wallet: " + money(d.wallet_balance),
+                  "Purchase record: " + String(d.purchase_status || "Not found"),
+                  "Original debit: " + (debit ? money(debit.amount) + " · " + String(debit.status || "unknown") : "Not found"),
+                  "Refund record: " + (refund ? money(refund.amount) + " · " + String(refund.status || "unknown") : "Not found")
+                ];
+                const lineText = document.createElement("p"); lineText.className = "text-[11px] text-gray-300 whitespace-pre-line"; lineText.textContent = lines.join("\\n");
+                reconciliationBody.replaceWith(lineText);
+                const records = Array.isArray(d.transactions) ? d.transactions : [];
+                if (records.length) {
+                  const history = document.createElement("p"); history.className = "text-[10px] text-gray-400 whitespace-pre-line break-words";
+                  history.textContent = "Matching history:\\n" + records.map(tx => String(tx.type || "?").toUpperCase() + " " + money(tx.amount) + " · " + String(tx.status || "unknown") + " · " + String(tx.reference || "")).join("\\n");
+                  reconciliation.appendChild(history);
+                }
+              } catch (lookupError) {
+                reconciliationBody.textContent = "Wallet details unavailable: " + String(lookupError?.message || lookupError);
+              }
               const actionNote = document.createElement("p"); actionNote.className = "text-[10px] text-amber-200/90"; actionNote.textContent = "Only use an action after checking the final transaction status in the provider dashboard.";
               const actions = document.createElement("div"); actions.className = "grid grid-cols-2 gap-2 pt-2";
               const deliveredButton = document.createElement("button"); deliveredButton.type = "button"; deliveredButton.className = "rounded-xl bg-emerald-600/20 border border-emerald-500/40 px-2 py-2 text-[11px] font-bold text-emerald-200"; deliveredButton.textContent = "Confirm Successful";
@@ -5107,8 +5134,8 @@
               const failedButton = document.createElement("button"); failedButton.type = "button"; failedButton.className = "rounded-xl bg-rose-600/20 border border-rose-500/40 px-2 py-2 text-[11px] font-bold text-rose-200"; failedButton.textContent = "Confirm Failed & Refund";
               failedButton.addEventListener("click", () => this.resolveAirtimeManualReview(String(item.request_id || ""), "confirm_failed_refund"));
               actions.append(deliveredButton, failedButton);
-              card.append(heading, details, provider, reason, actionNote, actions); list.appendChild(card);
-            });
+              card.append(heading, details, provider, reason, reconciliation, actionNote, actions); list.appendChild(card);
+            }
           }
         }
         if (message) message.textContent = reviews.length + " case(s) need administrator attention.";
