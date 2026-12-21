@@ -200,6 +200,9 @@
     #mmhOnboarding .onboard-dot { width:9px;height:9px;border-radius:99px;background:#cbd5e1;transition:all .2s; }
     #mmhOnboarding .onboard-dot.active { width:30px;background:#3478e8; }
     #mmhOnboarding .onboard-next { width:100%;border:0;border-radius:18px;padding:16px 18px;background:linear-gradient(100deg,#b8d8ff,#3478e8);color:#071b42;font-size:17px;font-weight:900;box-shadow:0 10px 22px rgba(52,120,232,.18); }
+    #mmhOnboarding .onboard-actions { display:flex;gap:10px; }
+    #mmhOnboarding .onboard-back { flex:0 0 104px;border:1px solid #b8c9e4;border-radius:18px;padding:16px 12px;background:#fff;color:#2456a5;font-size:16px;font-weight:800; }
+    #mmhOnboarding .onboard-back:disabled { opacity:.35; }
     @media(max-height:700px){ #mmhOnboarding .onboard-shell{min-height:calc(100dvh - 20px);padding:12px;} #mmhOnboarding .onboard-icon{width:86px;height:86px;font-size:42px;margin-bottom:22px;} #mmhOnboarding .onboard-main{padding:12px 4px;} #mmhOnboarding .onboard-points{margin-top:18px;} }
 
   </style>
@@ -218,7 +221,7 @@
     <div class="onboard-shell">
       <div class="onboard-top"><img src="./assets/mmh-logo.svg" alt="MAKE MONEY HUB" class="onboard-logo" /><button type="button" class="onboard-skip" onclick="window.skipMMHOnboarding()">Skip</button></div>
       <div class="onboard-main"><div id="mmhOnboardingIcon" class="onboard-icon" aria-hidden="true">✓</div><h2 id="mmhOnboardingTitle" class="onboard-title">Welcome to MAKE MONEY HUB</h2><p id="mmhOnboardingDescription" class="onboard-desc">Your quick guide to earning and using the Mini App.</p><div id="mmhOnboardingPoints" class="onboard-points"></div></div>
-      <div class="onboard-bottom"><div id="mmhOnboardingDots" class="onboard-dots" aria-label="Onboarding progress"></div><button id="mmhOnboardingNext" type="button" class="onboard-next" onclick="window.nextMMHOnboarding()">Next</button></div>
+      <div class="onboard-bottom"><div id="mmhOnboardingDots" class="onboard-dots" aria-label="Onboarding progress"></div><div class="onboard-actions"><button id="mmhOnboardingBack" type="button" class="onboard-back" onclick="window.previousMMHOnboarding()" disabled>Back</button><button id="mmhOnboardingNext" type="button" class="onboard-next" onclick="window.nextMMHOnboarding()">Next</button></div></div>
     </div>
   </div>
 
@@ -4405,14 +4408,17 @@
       storageKey(){const u=BOT_BRIDGE.getUser();const id=String(u?.id||App.state.user.id||'');return id?'mmh_onboarding_user_'+id:'';},
       readRecord(){const k=this.storageKey();if(!k)return null;try{return JSON.parse(localStorage.getItem(k)||'{}');}catch(e){return {}; }},
       writeRecord(r){const k=this.storageKey();if(k)try{localStorage.setItem(k,JSON.stringify(r));}catch(e){}},
-      render(){const x=this.slides[this.index];document.getElementById('mmhOnboardingIcon').textContent=x.icon;document.getElementById('mmhOnboardingTitle').textContent=x.title;document.getElementById('mmhOnboardingDescription').textContent=x.description;document.getElementById('mmhOnboardingPoints').innerHTML=x.points.map(p=>'<div class="onboard-point"><span class="onboard-point-icon">'+p[0]+'</span><span>'+App.escapeHTML(p[1])+'</span></div>').join('');document.getElementById('mmhOnboardingDots').innerHTML=this.slides.map((p,i)=>'<span class="onboard-dot'+(i===this.index?' active':'')+'"></span>').join('');document.getElementById('mmhOnboardingNext').textContent=this.index===this.slides.length-1?'Get Started':'Next';},
+      render(){const x=this.slides[this.index];document.getElementById('mmhOnboardingIcon').textContent=x.icon;document.getElementById('mmhOnboardingTitle').textContent=x.title;document.getElementById('mmhOnboardingDescription').textContent=x.description;document.getElementById('mmhOnboardingPoints').innerHTML=x.points.map(p=>'<div class="onboard-point"><span class="onboard-point-icon">'+p[0]+'</span><span>'+App.escapeHTML(p[1])+'</span></div>').join('');document.getElementById('mmhOnboardingDots').innerHTML=this.slides.map((p,i)=>'<span class="onboard-dot'+(i===this.index?' active':'')+'"></span>').join('');document.getElementById('mmhOnboardingBack').disabled=this.index===0;document.getElementById('mmhOnboardingNext').textContent=this.index===this.slides.length-1?'Get Started':'Next';},
       show(){const r=this.readRecord();if(!r)return;const now=Date.now(),last=Number(r.lastSeen||0),isNew=!last,inactive=last>0&&now-last>this.inactivityMs,done=r.completedVersion===this.version;const eligible=!done||inactive;r.lastSeen=now;this.writeRecord(r);if(!eligible)return;this.index=0;this.render();const m=document.getElementById('mmhOnboarding');if(m)m.style.display='flex';},
       finish(){const r=this.readRecord()||{};r.completedVersion=this.version;r.lastSeen=Date.now();this.writeRecord(r);const m=document.getElementById('mmhOnboarding');if(m)m.style.display='none';},
+      previous(){if(this.index>0){this.index--;this.render();}},
       next(){if(this.index<this.slides.length-1){this.index++;this.render();}else this.finish();}
     };
     window.showMMHOnboarding=function(){MMH_ONBOARDING.show();};
     window.nextMMHOnboarding=function(){MMH_ONBOARDING.next();};
+    window.previousMMHOnboarding=function(){MMH_ONBOARDING.previous();};
     window.skipMMHOnboarding=function(){MMH_ONBOARDING.finish();};
+    (function(){let sx=0,sy=0;const panel=document.getElementById('mmhOnboarding');if(!panel)return;panel.addEventListener('touchstart',function(e){if(!e.touches||e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});panel.addEventListener('touchend',function(e){if(!e.changedTouches||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){if(dx<0)MMH_ONBOARDING.next();else MMH_ONBOARDING.previous();}},{passive:true});})();
 
     // MMH_RANDOM_DIRECT_AD_LAYER
     // Occasional direct advert for eligible interface actions. This layer is
