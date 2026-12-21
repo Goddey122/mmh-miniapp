@@ -1364,7 +1364,7 @@
 
         // Keep all established MMH commands on the original live Worker.
         // Route only the new VTpass Airtime/Data commands through isolated V2.
-        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status', 'ma_airtime_manual_reviews'];
+        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status', 'ma_airtime_manual_reviews', 'ma_airtime_manual_review_resolve'];
         const webhookUrl = airtimeCommands.includes(command)
           ? API_CONFIG.AIRTIME_WEBHOOK_URL
           : API_CONFIG.WEBHOOK_URL;
@@ -5045,6 +5045,34 @@
       }
     };
 
+    App.resolveAirtimeManualReview = async function(requestId, action) {
+      const id = String(requestId || "").trim();
+      if (!id) return;
+      const isDelivered = action === "confirm_delivered";
+      if (!isDelivered && action !== "confirm_failed_refund") return;
+      const prompt = isDelivered
+        ? "Confirm that the provider dashboard shows this purchase as SUCCESSFUL. The user's debit will remain; no refund will be issued."
+        : "Confirm that the provider dashboard shows this purchase as FAILED. The system will attempt the protected refund reconciliation. It will not issue a duplicate refund.";
+      if (!window.confirm(prompt + "\\n\\nRequest: " + id + "\\n\\nContinue?")) return;
+      try {
+        const raw = await BOT_BRIDGE.callBot("ma_airtime_manual_review_resolve", {
+          request_id: id,
+          action
+        }, { allowSendDataFallback: false, timeoutMs: 60000 });
+        const result = this.unwrapAirtimeResponse(raw);
+        if (!result || result.ok !== true) throw new Error(result?.error || "The resolution was not confirmed.");
+        if (result.resolved) {
+          this.showToast("Manual-review case resolved: " + result.status, "success");
+        } else {
+          this.showToast(result.message || "The case remains under review.", "warning");
+        }
+        await this.loadAirtimeManualReviews();
+      } catch (error) {
+        this.showToast("Manual review: " + (error?.message || "Resolution failed."), "error");
+        await this.loadAirtimeManualReviews();
+      }
+    };
+
     App.loadAirtimeManualReviews = async function() {
       const panel = document.getElementById("airtimeManualReviewPanel");
       const list = document.getElementById("airtimeManualReviewList");
@@ -5072,7 +5100,14 @@
               const details = document.createElement("p"); details.className = "text-[11px] text-gray-300"; details.textContent = "User ID: " + String(item.user_id || "—") + " · Amount: " + (Number(item.amount) > 0 ? "₦" + Number(item.amount).toLocaleString("en-NG") : "Not available");
               const provider = document.createElement("p"); provider.className = "text-[11px] text-gray-400"; provider.textContent = "Provider: " + String(item.provider_status || "unknown") + " · Refund: " + String(item.refund_status || "unknown") + " · Applied: " + (item.refund_applied ? "Yes" : "No");
               const reason = document.createElement("p"); reason.className = "text-[11px] text-rose-300 break-words"; reason.textContent = "Reason: " + String(item.reason || "Administrator review required");
-              card.append(heading, details, provider, reason); list.appendChild(card);
+              const actionNote = document.createElement("p"); actionNote.className = "text-[10px] text-amber-200/90"; actionNote.textContent = "Only use an action after checking the final transaction status in the provider dashboard.";
+              const actions = document.createElement("div"); actions.className = "grid grid-cols-2 gap-2 pt-2";
+              const deliveredButton = document.createElement("button"); deliveredButton.type = "button"; deliveredButton.className = "rounded-xl bg-emerald-600/20 border border-emerald-500/40 px-2 py-2 text-[11px] font-bold text-emerald-200"; deliveredButton.textContent = "Confirm Successful";
+              deliveredButton.addEventListener("click", () => this.resolveAirtimeManualReview(String(item.request_id || ""), "confirm_delivered"));
+              const failedButton = document.createElement("button"); failedButton.type = "button"; failedButton.className = "rounded-xl bg-rose-600/20 border border-rose-500/40 px-2 py-2 text-[11px] font-bold text-rose-200"; failedButton.textContent = "Confirm Failed & Refund";
+              failedButton.addEventListener("click", () => this.resolveAirtimeManualReview(String(item.request_id || ""), "confirm_failed_refund"));
+              actions.append(deliveredButton, failedButton);
+              card.append(heading, details, provider, reason, actionNote, actions); list.appendChild(card);
             });
           }
         }
