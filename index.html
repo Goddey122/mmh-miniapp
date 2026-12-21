@@ -5088,30 +5088,45 @@
       const taskBalance = this.state.user.task_earnings;
       document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
 
-      // Recover a timed-out airtime request from the synced transaction ledger.
-      // The original purchase response may have timed out before localStorage
-      // received its request ID, even though TBC saved the pending debit.
+      // Reconcile any locally remembered request against the latest synced ledger.
+      // A definitive backend failure/refund must clear the old Check Pending button.
       const isFinalAirtimeStatus = value =>
-        ['delivered','success','successful','completed','failed','failure','refunded','reversed'].includes(String(value || '').toLowerCase());
-      const pendingLedgerEntry = (Array.isArray(this.state.transactions) ? this.state.transactions : [])
-        .find(tx => {
-          if (!tx || typeof tx !== 'object') return false;
-          const requestId = String(tx.request_id || tx.requestId || tx.reference || tx.ref || tx.request_reference || '').trim();
-          if (!/^[0-9]{12}[A-Za-z0-9]+$/.test(requestId)) return false;
-          const description = [tx.type, tx.transaction, tx.source, tx.category, tx.action, tx.description, tx.purchase_type, tx.service_id, tx.network]
-            .filter(Boolean).join(' ').toLowerCase();
-          const isAirtime = /airtime|vtpass|mobile top.?up/.test(description);
-          const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
-          const pending = !status || /pending|processing|reserved|review|uncertain/.test(status);
-          return isAirtime && pending && !isFinalAirtimeStatus(status);
-        });
+        ['delivered','success','successful','completed','failed','failure','refunded','reversed','rejected','declined','cancelled','canceled'].includes(String(value || '').toLowerCase());
+      const airtimeTransactions = Array.isArray(this.state.transactions) ? this.state.transactions : [];
+      const getAirtimeRequestId = tx => String(
+        tx?.request_id || tx?.requestId || tx?.reference || tx?.ref || tx?.request_reference || ''
+      ).trim();
+      const rememberedRequestId = String(
+        this.state.airtimePendingRequestId || localStorage.getItem('mmh_airtime_pending_request') || ''
+      ).trim();
+      const rememberedLedgerEntry = rememberedRequestId
+        ? airtimeTransactions.find(tx => getAirtimeRequestId(tx) === rememberedRequestId)
+        : null;
+      const rememberedLedgerStatus = String(
+        rememberedLedgerEntry?.status || rememberedLedgerEntry?.state ||
+        rememberedLedgerEntry?.transaction_status || ''
+      ).toLowerCase();
+
+      // Do not keep showing Check Pending Purchase after the ledger records a final outcome.
+      if (rememberedRequestId && rememberedLedgerEntry && isFinalAirtimeStatus(rememberedLedgerStatus)) {
+        this.state.airtimePendingRequestId = '';
+        try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
+      }
+
+      const pendingLedgerEntry = airtimeTransactions.find(tx => {
+        if (!tx || typeof tx !== 'object') return false;
+        const requestId = getAirtimeRequestId(tx);
+        if (!/^[0-9]{12}[A-Za-z0-9]+$/.test(requestId)) return false;
+        const description = [tx.type, tx.transaction, tx.source, tx.category, tx.action, tx.description, tx.purchase_type, tx.service_id, tx.network]
+          .filter(Boolean).join(' ').toLowerCase();
+        const isAirtime = /airtime|vtpass|topflow|mobile top.?up/.test(description);
+        const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
+        const pending = !status || /pending|processing|reserved|review|uncertain/.test(status);
+        return isAirtime && pending && !isFinalAirtimeStatus(status);
+      });
 
       if (!this.state.airtimePendingRequestId && pendingLedgerEntry) {
-        const recoveredId = String(
-          pendingLedgerEntry.request_id || pendingLedgerEntry.requestId ||
-          pendingLedgerEntry.reference || pendingLedgerEntry.ref ||
-          pendingLedgerEntry.request_reference
-        ).trim();
+        const recoveredId = getAirtimeRequestId(pendingLedgerEntry);
         this.state.airtimePendingRequestId = recoveredId;
         try { localStorage.setItem('mmh_airtime_pending_request', recoveredId); } catch (e) {}
       }
