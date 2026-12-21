@@ -1940,6 +1940,10 @@
               const gate = document.getElementById('accountAccessGate');
               if (gate) gate.style.display = 'none';
               window.showMMHOnboarding();
+              if (!window.__mmhLoginWelcomeShown) {
+                window.__mmhLoginWelcomeShown = true;
+                this.showToast('👋 Welcome to MAKE MONEY HUB!', 'success');
+              }
             }
             if (homeRes) this.applyBotPayload(homeRes, API_CONFIG.COMMANDS.HOME);
           } catch (error) {
