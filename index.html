@@ -205,6 +205,10 @@
     #mmhOnboarding .onboard-back:disabled { opacity:.35; }
     @media(max-height:700px){ #mmhOnboarding .onboard-shell{min-height:calc(100dvh - 20px);padding:12px;} #mmhOnboarding .onboard-icon{width:86px;height:86px;font-size:42px;margin-bottom:22px;} #mmhOnboarding .onboard-main{padding:12px 4px;} #mmhOnboarding .onboard-points{margin-top:18px;} }
 
+  
+    /* Restored compact tutorial welcome popup; shown only after account access is verified. */
+    #mmhTutorialWelcome { position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.72); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+    #mmhTutorialWelcome .tutorial-card { width:100%; max-width:340px; max-height:calc(100dvh - 32px); overflow-y:auto; border:1px solid rgba(255,255,255,.12); border-radius:22px; padding:18px; background:#111827; color:#F9FAFB; box-shadow:0 24px 70px rgba(0,0,0,.5); }
   </style>
 </head>
 <body class="antialiased min-h-screen mmh-boot-check">
@@ -216,6 +220,20 @@
     </div>
   </div>
 
+
+  <!-- Restored MAKE MONEY HUB tutorial welcome popup -->
+  <div id="mmhTutorialWelcome" role="dialog" aria-modal="true" aria-labelledby="mmhTutorialTitle">
+    <div class="tutorial-card">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 id="mmhTutorialTitle" class="text-lg font-extrabold text-white">📢 Learn &amp; Earn!</h2>
+        <button type="button" onclick="window.closeMMHTutorialWelcome()" aria-label="Close tutorial notice" class="w-8 h-8 rounded-full bg-white/10 text-gray-300 text-xl leading-none flex items-center justify-center">×</button>
+      </div>
+      <p class="text-sm leading-relaxed text-gray-300 mb-3">New to MAKE MONEY HUB? Watch our quick tutorials to learn how to complete tasks, claim Daily Bonus, and earn through Extra Income.</p>
+      <p class="text-sm leading-relaxed text-gray-300 mb-4">Join our official Telegram channel to watch the tutorials. <strong class="text-white">The tutorial videos are pinned in the channel for easy access!</strong></p>
+      <button type="button" onclick="window.openMMHChannel()" class="w-full rounded-xl bg-sky-500 hover:bg-sky-400 px-4 py-3 text-sm font-extrabold text-white active:scale-[.98] transition">Join Official Channel</button>
+      <button type="button" onclick="window.closeMMHTutorialWelcome()" class="w-full mt-2 rounded-xl bg-white/10 hover:bg-white/15 px-4 py-2.5 text-sm font-semibold text-gray-200 active:scale-[.98] transition">Continue to Mini App</button>
+    </div>
+  </div>
   <!-- MAKE MONEY HUB onboarding walkthrough; shown only after account access verification. -->
   <div id="mmhOnboarding" role="dialog" aria-modal="true" aria-labelledby="mmhOnboardingTitle" aria-describedby="mmhOnboardingDescription">
     <div class="onboard-shell">
@@ -1939,7 +1957,7 @@
               document.body.classList.remove('mmh-boot-check');
               const gate = document.getElementById('accountAccessGate');
               if (gate) gate.style.display = 'none';
-              window.showMMHOnboarding();
+              window.showMMHTutorialWelcome();
               if (!window.__mmhLoginWelcomeShown) {
                 window.__mmhLoginWelcomeShown = true;
                 this.showToast('👋 Welcome to MAKE MONEY HUB!', 'success');
@@ -4397,6 +4415,27 @@
       } else {
         window.location.href = url;
       }
+    };
+
+
+    // Show the tutorial notice once per Mini App session, after account verification.
+    // The introduction walkthrough remains separate and opens after this notice is dismissed.
+    window.closeMMHTutorialWelcome = function() {
+      const modal = document.getElementById('mmhTutorialWelcome');
+      if (modal) modal.style.display = 'none';
+      try { sessionStorage.setItem('mmh_tutorial_welcome_seen', '1'); } catch (e) {}
+      if (typeof window.showMMHOnboarding === 'function') window.showMMHOnboarding();
+    };
+    window.showMMHTutorialWelcome = function() {
+      let alreadySeen = false;
+      try { alreadySeen = sessionStorage.getItem('mmh_tutorial_welcome_seen') === '1'; } catch (e) {}
+      if (alreadySeen) {
+        if (typeof window.showMMHOnboarding === 'function') window.showMMHOnboarding();
+        return;
+      }
+      const modal = document.getElementById('mmhTutorialWelcome');
+      if (modal) modal.style.display = 'flex';
+      else if (typeof window.showMMHOnboarding === 'function') window.showMMHOnboarding();
     };
 
     // Set mode to "new_or_inactive" after the all-user launch phase ends.
