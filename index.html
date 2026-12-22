@@ -1957,7 +1957,7 @@
           let homeRes = null;
           let homeError = null;
           try {
-            homeRes = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME);
+            homeRes = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.HOME, {}, { timeoutMs: 20000 });
             if (homeRes?.access_restricted === true) {
               this.showAccessRestriction(homeRes);
               return;
