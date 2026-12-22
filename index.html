@@ -5198,19 +5198,6 @@
       const getAirtimeRequestId = tx => String(
         tx?.request_id || tx?.requestId || tx?.reference || tx?.ref || tx?.request_reference || ''
       ).trim();
-      const currentUser = BOT_BRIDGE.getUser();
-      const currentUserId = String(currentUser?.id || '');
-      // Account 5302203230 had no backend active pointer during the verified
-      // cleanup. Clear only its pre-existing local pending marker once.
-      if (currentUserId === '5302203230' &&
-          localStorage.getItem('mmh_airtime_local_cleanup_5302203230_v1') !== 'done') {
-        this.state.airtimePendingRequestId = '';
-        try {
-          localStorage.removeItem('mmh_airtime_pending_request');
-          localStorage.setItem('mmh_airtime_local_cleanup_5302203230_v1', 'done');
-        } catch (e) {}
-      }
-
       const rememberedRequestId = String(
         this.state.airtimePendingRequestId || localStorage.getItem('mmh_airtime_pending_request') || ''
       ).trim();
@@ -5239,9 +5226,7 @@
           .filter(Boolean).join(' ').toLowerCase();
         const isAirtime = /airtime|vtpass|topflow|mobile top.?up/.test(description);
         const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
-        // A blank status is not proof that a purchase is still pending.
-        // Only explicit in-progress statuses may restore the pending button.
-        const pending = /pending|processing|reserved|review|uncertain/.test(status);
+        const pending = !status || /pending|processing|reserved|review|uncertain/.test(status);
         return isAirtime && pending && !isFinalAirtimeStatus(status);
       });
 
