@@ -5057,7 +5057,28 @@
             'Still processing. Balance remains reserved. Check again later; do not submit another purchase.';
           this.showToast(result.message || 'VTpass has not returned a final status yet.', 'warning');
         }
-      } catch (error) { this.showToast('Status check: ' + (error?.message || 'Please try again.'), 'error'); }
+      } catch (error) {
+        const errorMessage = String(error?.message || 'Please try again.');
+        // The bridge's explicit "Backend rejected the request" response is a
+        // definitive rejection, not an uncertain/processing provider result.
+        // Release the stale local lock and remember this exact request so the
+        // transaction-history recovery below cannot resurrect it.
+        if (/backend rejected the request/i.test(errorMessage)) {
+          this.state.airtimePendingRequestId = '';
+          try {
+            localStorage.removeItem('mmh_airtime_pending_request');
+            localStorage.setItem('mmh_airtime_terminal_request', requestId);
+          } catch (e) {}
+          if (button) button.classList.add('hidden');
+          const notice = document.getElementById('airtimePurchaseNotice');
+          if (notice) notice.textContent = 'This purchase was rejected by the backend. You can start a new purchase.';
+          this.showToast('Purchase rejected. You can make a new purchase.', 'error');
+          BOT_BRIDGE.haptic('error');
+          await this.syncAll(false);
+        } else {
+          this.showToast('Status check: ' + errorMessage, 'error');
+        }
+      }
       finally {
         if (button && !button.classList.contains('hidden')) { button.disabled = false; button.textContent = 'Check Pending Purchase'; }
         this.updateAirtimePurchaseButton();
@@ -5194,9 +5215,12 @@
         try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
       }
 
+      let terminalRequestId = '';
+      try { terminalRequestId = String(localStorage.getItem('mmh_airtime_terminal_request') || '').trim(); } catch (e) {}
       const pendingLedgerEntry = airtimeTransactions.find(tx => {
         if (!tx || typeof tx !== 'object') return false;
         const requestId = getAirtimeRequestId(tx);
+        if (terminalRequestId && requestId === terminalRequestId) return false;
         if (!/^[0-9]{12}[A-Za-z0-9]+$/.test(requestId)) return false;
         const description = [tx.type, tx.transaction, tx.source, tx.category, tx.action, tx.description, tx.purchase_type, tx.service_id, tx.network]
           .filter(Boolean).join(' ').toLowerCase();
