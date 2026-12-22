@@ -5194,6 +5194,18 @@
       const taskBalance = this.state.user.task_earnings;
       document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
 
+      // One confirmed stale local marker: this request's backend active pointer
+      // was independently verified EMPTY. Clear only this exact request for its owner.
+      const currentTelegramUser = BOT_BRIDGE.getUser();
+      const rememberedLocalRequest = String(this.state.airtimePendingRequestId || localStorage.getItem('mmh_airtime_pending_request') || '').trim();
+      if (
+        String(currentTelegramUser?.id || this.state.user.id || '') === '5302203230' &&
+        rememberedLocalRequest === '202612212303F16750BDC8BF'
+      ) {
+        this.state.airtimePendingRequestId = '';
+        try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
+      }
+
       // Reconcile any locally remembered request against the latest synced ledger.
       // A definitive backend failure/refund must clear the old Check Pending button.
       const isFinalAirtimeStatus = value =>
