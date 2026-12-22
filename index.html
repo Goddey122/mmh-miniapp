@@ -1979,9 +1979,9 @@
 
           // Load other dashboard data only after the wallet response is applied.
           const secondaryResults = await Promise.allSettled([
-            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.TASKS),
-            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.INVITE),
-            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD)
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.TASKS, {}, { timeoutMs: 20000 }),
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.INVITE, {}, { timeoutMs: 20000 }),
+            BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.BOARD, {}, { timeoutMs: 20000 })
           ]);
 
           const tasksRes = secondaryResults[0].status === 'fulfilled' ? secondaryResults[0].value : null;
