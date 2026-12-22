@@ -5252,7 +5252,7 @@
         if (!/^[0-9]{12}[A-Za-z0-9]+$/.test(requestId)) return false;
         const description = [tx.type, tx.transaction, tx.source, tx.category, tx.action, tx.description, tx.purchase_type, tx.service_id, tx.network]
           .filter(Boolean).join(' ').toLowerCase();
-        const isAirtime = /airtime|vtpass|topflow|mobile top.?up/.test(description);
+        const isAirtime = /airtime|vtpass|mobile top.?up/.test(description);
         const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
         const pending = /^(pending|processing|reserved|pending_review|reservation_uncertain|review|uncertain)$/.test(status);
         return isAirtime && pending && !isFinalAirtimeStatus(status);
