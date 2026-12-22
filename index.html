@@ -1535,6 +1535,7 @@
 
         // Ledger & Withdrawals — populated from `ma_home` / history payload
         transactions: [],
+        transactionLedgerLoaded: false,
         withdrawals: [],
 
         // Genuine Leaderboard — populated from `ma_board`
@@ -1854,7 +1855,10 @@
                 ? data.user.transaction_history
                 : null;
 
-        if (incomingTransactions) this.state.transactions = incomingTransactions;
+        if (incomingTransactions) {
+          this.state.transactions = incomingTransactions;
+          this.state.transactionLedgerLoaded = true;
+        }
         if (Array.isArray(data.withdrawals)) this.state.withdrawals = data.withdrawals;
 
         // 6. Leaderboard
@@ -5209,8 +5213,17 @@
         rememberedLedgerEntry?.transaction_status || ''
       ).toLowerCase();
 
-      // A final ledger outcome clears the local pending marker.
-      if (rememberedRequestId && rememberedLedgerEntry && isFinalAirtimeStatus(rememberedLedgerStatus)) {
+      // The synced backend ledger is authoritative. Keep a local pending marker
+      // only when the same request exists with an explicitly pending status.
+      // A missing record or an unknown/blank status must not create a permanent
+      // Check Pending Purchase button.
+      const rememberedStatusIsPending =
+        /^(pending|processing|reserved|pending_review|reservation_uncertain|review|uncertain)$/.test(rememberedLedgerStatus);
+      if (
+        this.state.transactionLedgerLoaded &&
+        rememberedRequestId &&
+        (!rememberedLedgerEntry || isFinalAirtimeStatus(rememberedLedgerStatus) || !rememberedStatusIsPending)
+      ) {
         this.state.airtimePendingRequestId = '';
         try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
       }
@@ -5226,7 +5239,7 @@
           .filter(Boolean).join(' ').toLowerCase();
         const isAirtime = /airtime|vtpass|topflow|mobile top.?up/.test(description);
         const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
-        const pending = !status || /pending|processing|reserved|review|uncertain/.test(status);
+        const pending = /^(pending|processing|reserved|pending_review|reservation_uncertain|review|uncertain)$/.test(status);
         return isAirtime && pending && !isFinalAirtimeStatus(status);
       });
 
