@@ -4978,7 +4978,7 @@
         if (['delivered','success','successful','completed'].includes(status) || result.delivered === true) {
           if (notice) notice.textContent = 'Purchase successful. Reference: ' + (requestId || 'confirmed');
           this.showToast('Purchase successful. Top-up processed.', 'success'); BOT_BRIDGE.haptic('success'); await this.syncAll(false);
-        } else if (['failed','failure','refunded','reversed'].includes(status) || result.refunded === true) {
+        } else if (['failed','failure','refunded','reversed','rejected','declined','cancelled','canceled','denied'].includes(status) || result.refunded === true || result.refund_applied === true) {
           const refundConfirmed = result.refunded === true || result.refund_applied === true ||
             result.finalization?.refunded === true || result.finalization?.refund_applied === true ||
             String(result.finalization?.status || '').toLowerCase() === 'refunded';
@@ -5010,9 +5010,28 @@
       try {
         const raw = await BOT_BRIDGE.callBot(API_CONFIG.COMMANDS.AIRTIME_PURCHASE_STATUS, { request_id: requestId }, { allowSendDataFallback: false, timeoutMs: 45000 });
         const result = this.unwrapAirtimeResponse(raw);
-        if (!result || result.ok !== true) throw new Error(result?.error || 'Could not verify this purchase yet.');
-        const status = String(result.status || result.provider_status || '').toLowerCase();
+        const status = String(result?.status || result?.provider_status || '').toLowerCase();
         const notice = document.getElementById('airtimePurchaseNotice');
+        // A definitive provider rejection is terminal: release this request's
+        // local pending lock so the user can make another purchase.
+        if (['failed','failure','refunded','reversed','rejected','declined','cancelled','canceled','denied'].includes(status) ||
+            result?.refunded === true || result?.refund_applied === true) {
+          this.state.airtimePendingRequestId = '';
+          try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
+          const refundConfirmed = result?.refunded === true || result?.refund_applied === true ||
+            result?.finalization?.refunded === true || result?.finalization?.refund_applied === true ||
+            String(result?.finalization?.status || '').toLowerCase() === 'refunded';
+          const refundAmount = Number(result?.amount || result?.finalization?.refund_amount || result?.finalization?.amount || 0);
+          const refundText = refundConfirmed
+            ? this.formatMoney(refundAmount) + ' refunded to your Task Wallet.'
+            : 'Check your Task Wallet transaction history for the refund confirmation.';
+          if (notice) notice.textContent = 'Purchase failed. ' + refundText;
+          if (button) button.classList.add('hidden');
+          this.showToast('Purchase failed. ' + refundText, 'error'); BOT_BRIDGE.haptic('error');
+          await this.syncAll(false);
+          return;
+        }
+        if (!result || result.ok !== true) throw new Error(result?.error || 'Could not verify this purchase yet.');
         if (['delivered','success','successful','completed'].includes(status) || result.delivered === true) {
           this.state.airtimePendingRequestId = '';
           try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
