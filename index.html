@@ -5248,8 +5248,8 @@
       const rememberedLocalRequest = String(this.state.airtimePendingRequestId || localStorage.getItem('mmh_airtime_pending_request') || '').trim();
       const verifiedStaleAirtimeRequests = {
         '5302203230': '202612212303F16750BDC8BF',
-        '7965620283': '20261222003030F3F5FDB811',
-        '9282550471': '2026122209012633BA133828'
+        '7965620283': '2026122209012633BA133828',
+        '9282550471': '20261222003030F3F5FDB811'
       };
       if (verifiedStaleAirtimeRequests[currentAirtimeUserId] === rememberedLocalRequest) {
         this.state.airtimePendingRequestId = '';
