@@ -5094,9 +5094,13 @@
       if (!id) return;
       const isDelivered = action === "confirm_delivered";
       if (!isDelivered && action !== "confirm_failed_refund") return;
+      const legacyRefundCases = new Set(["2026122209012633BA133828", "20261222003030F3F5FDB811"]);
+      const isLegacyRefundRecovery = legacyRefundCases.has(id) && !isDelivered;
       const prompt = isDelivered
         ? "Confirm that the provider dashboard shows this purchase as SUCCESSFUL. The user's debit will remain; no refund will be issued."
-        : "Confirm that the provider dashboard shows this purchase as FAILED. The system will attempt the protected refund reconciliation. It will not issue a duplicate refund.";
+        : isLegacyRefundRecovery
+          ? "Authorize ledger-verified refund recovery for this specific legacy case. The backend will refund only if it finds exactly one matching original debit and no existing refund. If the debit is missing, ambiguous, or already refunded, it will refuse without changing the wallet."
+          : "Confirm that the provider dashboard shows this purchase as FAILED. The system will attempt the protected refund reconciliation. It will not issue a duplicate refund.";
       if (!window.confirm(prompt + "\\n\\nRequest: " + id + "\\n\\nContinue?")) return;
       try {
         const raw = await BOT_BRIDGE.callBot("ma_airtime_manual_review_resolve", {
@@ -5196,11 +5200,20 @@
               deliveredButton.addEventListener("click", () => this.resolveAirtimeManualReview(reviewRequestId, "confirm_delivered"));
               const failedButton = document.createElement("button"); failedButton.type = "button"; failedButton.className = "rounded-xl bg-rose-600/20 border border-rose-500/40 px-2 py-2 text-[11px] font-bold text-rose-200"; failedButton.textContent = "Confirm Failed & Refund";
               failedButton.addEventListener("click", () => this.resolveAirtimeManualReview(reviewRequestId, "confirm_failed_refund"));
+              const legacyRefundCases = new Set(["2026122209012633BA133828", "20261222003030F3F5FDB811"]);
+              const isLegacyRefundRecovery = legacyRefundCases.has(reviewRequestId);
               if (inspectionVerified) {
                 actions.append(deliveredButton, failedButton);
                 card.append(heading, details, provider, reason, reconciliation, actionNote, actions);
+              } else if (isLegacyRefundRecovery) {
+                failedButton.textContent = "Recover Refund";
+                actions.className = "grid grid-cols-1 gap-2 pt-2";
+                actions.append(failedButton);
+                actionNote.textContent = "Legacy refund recovery is available for this case. The backend will verify the exact original debit and check for an existing refund before crediting the wallet. If evidence is missing or unclear, it will refuse without changing the balance.";
+                actionNote.className = "text-[11px] text-amber-200 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2";
+                card.append(heading, details, provider, reason, reconciliation, actionNote, actions);
               } else {
-                actionNote.textContent = "DECISION LOCKED: the original purchase record and debit have not both been verified. Do not confirm delivery or issue a refund from this screen.";
+                actionNote.textContent = "DECISION LOCKED: the original purchase record and debit have not both been verified. No decision can be made from this screen.";
                 actionNote.className = "text-[11px] text-rose-200 rounded-xl border border-rose-500/30 bg-rose-500/10 p-2";
                 card.append(heading, details, provider, reason, reconciliation, actionNote);
               }
