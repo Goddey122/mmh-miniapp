@@ -5201,7 +5201,15 @@
         }
         if (message) message.textContent = reviews.length + " case(s) need administrator attention.";
       } catch (error) {
-        if (message) message.textContent = "Could not load the review queue: " + String(error?.message || error);
+        const errorText = "Could not load the review queue: " + String(error?.message || error);
+        if (message) message.textContent = errorText;
+        if (list) {
+          list.replaceChildren();
+          const failed = document.createElement("p");
+          failed.className = "text-xs text-rose-300 rounded-xl bg-rose-500/10 border border-rose-500/20 p-3";
+          failed.textContent = errorText + " Tap Refresh to try again.";
+          list.appendChild(failed);
+        }
       } finally {
         if (button) { button.disabled = false; button.textContent = "Refresh"; }
       }
