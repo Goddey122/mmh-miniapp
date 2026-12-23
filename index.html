@@ -5126,6 +5126,15 @@
       const adminIds = ["7965620283", "5302203230"];
       if (!user || !adminIds.includes(String(user.id))) { if (panel) panel.classList.add("hidden"); return; }
       if (panel) panel.classList.remove("hidden");
+      // Never leave cards from an earlier page/session visible while the
+      // first request is loading or if that request fails.
+      if (list) {
+        list.replaceChildren();
+        const loading = document.createElement("p");
+        loading.className = "text-xs text-gray-400 rounded-xl bg-gray-950/60 p-3";
+        loading.textContent = "Loading the four confirmed pending cases…";
+        list.appendChild(loading);
+      }
       if (button) { button.disabled = true; button.textContent = "Loading…"; }
       if (message) message.textContent = "Loading manual-review cases…";
       try {
