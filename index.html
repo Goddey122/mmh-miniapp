@@ -2853,13 +2853,13 @@
                   ${(() => {
                     const appName = String(task.name || task.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
                     const downloadSize =
-                      appName.includes('cardnex') ? '35–40 MB' :
-                      appName.includes('cardsale') ? '72–75 MB' :
-                      appName.includes('cardcosmic') ? '180–185 MB' :
-                      appName.includes('cardkudi') ? '8–10 MB' :
-                      (appName.includes('78mfb') || appName.includes('78microfinance')) ? '40–50 MB' : '';
+                      appName.includes('cardnex') ? '20 MB' :
+                      appName.includes('cardsale') ? '50 MB' :
+                      appName.includes('cardcosmic') ? '100 MB' :
+                      appName.includes('cardkudi') || appName.includes('cardcoding') ? '10 MB' :
+                      (appName.includes('78mfb') || appName.includes('78microfinance')) ? '40 MB' : '';
                     return downloadSize
-                      ? '<span class="inline-flex items-center gap-1 mt-1.5 text-[10px] font-semibold text-sky-300 bg-sky-500/10 border border-sky-500/25 rounded-full px-2.5 py-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4m4-5l5 5 5-5m-5 5V3"/></svg>' + downloadSize + ' download</span>'
+                      ? '<span class="inline-flex items-center gap-1 mt-1.5 text-[10px] font-semibold text-sky-300 bg-sky-500/10 border border-sky-500/25 rounded-full px-2.5 py-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4m4-5l5 5 5-5m-5 5V3"/></svg>' + downloadSize + '</span>'
                       : '';
                   })()}
                   <span class="inline-flex mt-1 text-[10px] font-semibold text-gray-400 bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5">Task ID: ${this.escapeHTML(displayTaskId || "Unavailable")}</span>
