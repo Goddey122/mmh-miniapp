@@ -5130,13 +5130,14 @@
       if (message) message.textContent = "Loading manual-review cases…";
       try {
         const result = await BOT_BRIDGE.callBot("ma_airtime_manual_reviews", {}, { allowSendDataFallback: false, timeoutMs: 30000 });
-        const excludedLegacyRequestIds = new Set([
-          "2026122005185CE18722108D",
-          "202612200519809D93FF0827",
-          "2026122005190C6C27AEDE75"
+        const allowedLegacyRequestIds = new Set([
+          "202612212303F16750BDC8BF",
+          "202612221740CCAFDA240109",
+          "20261222003030F3F5FDB811",
+          "2026122209012633BA133828"
         ]);
         const reviews = (Array.isArray(result?.reviews) ? result.reviews : [])
-          .filter(item => !excludedLegacyRequestIds.has(String(item.request_id || "")));
+          .filter(item => allowedLegacyRequestIds.has(String(item.request_id || item.requestId || item.id || item.reference || "").trim()));
         if (list) {
           list.replaceChildren();
           if (!reviews.length) {
