@@ -5165,12 +5165,14 @@
               const reconciliationTitle = document.createElement("p"); reconciliationTitle.className = "text-[11px] font-bold text-sky-200"; reconciliationTitle.textContent = "Wallet & transaction reconciliation";
               const reconciliationBody = document.createElement("p"); reconciliationBody.className = "text-[11px] text-gray-300"; reconciliationBody.textContent = "Loading the user's Task Wallet and matching purchase/refund records…";
               reconciliation.append(reconciliationTitle, reconciliationBody);
+              let inspectionVerified = false;
               try {
                 const lookup = await BOT_BRIDGE.callBot("ma_airtime_manual_review_details", { request_id: reviewRequestId }, { allowSendDataFallback: false, timeoutMs: 30000 });
                 const d = lookup?.details || {};
                 const money = value => "₦" + Number(value || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 const debit = d.debit && typeof d.debit === "object" ? d.debit : null;
                 const refund = d.refund && typeof d.refund === "object" ? d.refund : null;
+                inspectionVerified = lookup?.ok === true && !!d.purchase_status && String(d.purchase_status).toLowerCase() !== "not found" && !!debit && Number(debit.amount) > 0;
                 const lines = [
                   "Current Task Wallet: " + money(d.wallet_balance),
                   "Purchase record: " + String(d.purchase_status || "Not found"),
@@ -5194,8 +5196,15 @@
               deliveredButton.addEventListener("click", () => this.resolveAirtimeManualReview(reviewRequestId, "confirm_delivered"));
               const failedButton = document.createElement("button"); failedButton.type = "button"; failedButton.className = "rounded-xl bg-rose-600/20 border border-rose-500/40 px-2 py-2 text-[11px] font-bold text-rose-200"; failedButton.textContent = "Confirm Failed & Refund";
               failedButton.addEventListener("click", () => this.resolveAirtimeManualReview(reviewRequestId, "confirm_failed_refund"));
-              actions.append(deliveredButton, failedButton);
-              card.append(heading, details, provider, reason, reconciliation, actionNote, actions); list.appendChild(card);
+              if (inspectionVerified) {
+                actions.append(deliveredButton, failedButton);
+                card.append(heading, details, provider, reason, reconciliation, actionNote, actions);
+              } else {
+                actionNote.textContent = "DECISION LOCKED: the original purchase record and debit have not both been verified. Do not confirm delivery or issue a refund from this screen.";
+                actionNote.className = "text-[11px] text-rose-200 rounded-xl border border-rose-500/30 bg-rose-500/10 p-2";
+                card.append(heading, details, provider, reason, reconciliation, actionNote);
+              }
+              list.appendChild(card);
             }
           }
         }
