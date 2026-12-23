@@ -641,10 +641,10 @@
 
       <div id="airtimeManualReviewPanel" class="hidden rounded-3xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <div><h3 class="text-sm font-bold text-amber-200">Airtime Manual Review</h3><p class="text-[11px] text-gray-400">Admin-only wallet reconciliation queue</p></div>
+          <div><h3 class="text-sm font-bold text-amber-200">Airtime / Data Admin Review</h3><p class="text-[11px] text-gray-400">Admin-only provider and wallet reconciliation</p></div>
           <button type="button" onclick="App.loadAirtimeManualReviews()" id="airtimeManualReviewRefresh" class="px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs font-bold">Refresh</button>
         </div>
-        <p id="airtimeManualReviewMessage" class="text-xs text-gray-400">Review cases that need administrator attention.</p>
+        <p id="airtimeManualReviewMessage" class="text-xs text-gray-400">Review purchase cases that need administrator attention.</p>
         <div id="airtimeManualReviewList" class="space-y-2"></div>
       </div>
 
@@ -5094,13 +5094,9 @@
       if (!id) return;
       const isDelivered = action === "confirm_delivered";
       if (!isDelivered && action !== "confirm_failed_refund") return;
-      const legacyRefundCases = new Set(["2026122209012633BA133828", "20261222003030F3F5FDB811"]);
-      const isLegacyRefundRecovery = legacyRefundCases.has(id) && !isDelivered;
       const prompt = isDelivered
-        ? "Confirm that the provider dashboard shows this purchase as SUCCESSFUL. The user's debit will remain; no refund will be issued."
-        : isLegacyRefundRecovery
-          ? "Authorize ledger-verified refund recovery for this specific legacy case. The backend will refund only if it finds exactly one matching original debit and no existing refund. If the debit is missing, ambiguous, or already refunded, it will refuse without changing the wallet."
-          : "Confirm that the provider dashboard shows this purchase as FAILED. The system will attempt the protected refund reconciliation. It will not issue a duplicate refund.";
+        ? "Confirm that the current provider dashboard shows this purchase as SUCCESSFUL. The user's debit will remain; no refund will be issued."
+        : "Confirm that the current provider dashboard shows this purchase as FAILED. The system will attempt protected refund reconciliation and will not issue a duplicate refund.";
       if (!window.confirm(prompt + "\\n\\nRequest: " + id + "\\n\\nContinue?")) return;
       try {
         const raw = await BOT_BRIDGE.callBot("ma_airtime_manual_review_resolve", {
@@ -5110,7 +5106,19 @@
         const result = this.unwrapAirtimeResponse(raw);
         if (!result || result.ok !== true) throw new Error(result?.error || "The resolution was not confirmed.");
         if (result.resolved) {
-          this.showToast("Manual-review case resolved: " + result.status, "success");
+          const finalization = result.finalization || {};
+          const refundConfirmed =
+            finalization.refund_applied === true ||
+            finalization.refunded === true ||
+            String(finalization.refund_status || "").toLowerCase() === "completed" ||
+            String(result.status || "").toLowerCase() === "refunded";
+          if (action === "confirm_failed_refund" && refundConfirmed) {
+            this.showToast("Refund recovered successfully.", "success");
+          } else if (action === "confirm_failed_refund") {
+            this.showToast("Review closed, but refund credit was not confirmed. Check the wallet ledger.", "warning");
+          } else {
+            this.showToast("Purchase confirmed successful; review closed.", "success");
+          }
         } else {
           this.showToast(result.message || "The case remains under review.", "warning");
         }
@@ -5136,21 +5144,14 @@
         list.replaceChildren();
         const loading = document.createElement("p");
         loading.className = "text-xs text-gray-400 rounded-xl bg-gray-950/60 p-3";
-        loading.textContent = "Loading the four confirmed pending cases…";
+        loading.textContent = "Loading provider review cases…";
         list.appendChild(loading);
       }
       if (button) { button.disabled = true; button.textContent = "Loading…"; }
       if (message) message.textContent = "Loading manual-review cases…";
       try {
         const result = await BOT_BRIDGE.callBot("ma_airtime_manual_reviews", {}, { allowSendDataFallback: false, timeoutMs: 30000 });
-        const allowedLegacyRequestIds = new Set([
-          "202612212303F16750BDC8BF",
-          "202612221740CCAFDA240109",
-          "20261222003030F3F5FDB811",
-          "2026122209012633BA133828"
-        ]);
-        const reviews = (Array.isArray(result?.reviews) ? result.reviews : [])
-          .filter(item => allowedLegacyRequestIds.has(String(item.request_id || item.requestId || item.id || item.reference || "").trim()));
+        const reviews = Array.isArray(result?.reviews) ? result.reviews : [];
         if (list) {
           list.replaceChildren();
           if (!reviews.length) {
@@ -5200,17 +5201,8 @@
               deliveredButton.addEventListener("click", () => this.resolveAirtimeManualReview(reviewRequestId, "confirm_delivered"));
               const failedButton = document.createElement("button"); failedButton.type = "button"; failedButton.className = "rounded-xl bg-rose-600/20 border border-rose-500/40 px-2 py-2 text-[11px] font-bold text-rose-200"; failedButton.textContent = "Confirm Failed & Refund";
               failedButton.addEventListener("click", () => this.resolveAirtimeManualReview(reviewRequestId, "confirm_failed_refund"));
-              const legacyRefundCases = new Set(["2026122209012633BA133828", "20261222003030F3F5FDB811"]);
-              const isLegacyRefundRecovery = legacyRefundCases.has(reviewRequestId);
               if (inspectionVerified) {
                 actions.append(deliveredButton, failedButton);
-                card.append(heading, details, provider, reason, reconciliation, actionNote, actions);
-              } else if (isLegacyRefundRecovery) {
-                failedButton.textContent = "Recover Refund";
-                actions.className = "grid grid-cols-1 gap-2 pt-2";
-                actions.append(failedButton);
-                actionNote.textContent = "Legacy refund recovery is available for this case. The backend will verify the exact original debit and check for an existing refund before crediting the wallet. If evidence is missing or unclear, it will refuse without changing the balance.";
-                actionNote.className = "text-[11px] text-amber-200 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2";
                 card.append(heading, details, provider, reason, reconciliation, actionNote, actions);
               } else {
                 actionNote.textContent = "DECISION LOCKED: the original purchase record and debit have not both been verified. No decision can be made from this screen.";
@@ -5240,21 +5232,6 @@
     App.renderAirtimePage = function() {
       const taskBalance = this.state.user.task_earnings;
       document.getElementById('airtimeTaskBalance').textContent = this.formatMoney(taskBalance);
-
-      // Clear only the exact stale request markers whose backend active pointers
-      // were independently verified EMPTY for these three accounts.
-      const currentTelegramUser = BOT_BRIDGE.getUser();
-      const currentAirtimeUserId = String(currentTelegramUser?.id || this.state.user.id || '');
-      const rememberedLocalRequest = String(this.state.airtimePendingRequestId || localStorage.getItem('mmh_airtime_pending_request') || '').trim();
-      const verifiedStaleAirtimeRequests = {
-        '5302203230': '202612212303F16750BDC8BF',
-        '7965620283': '2026122209012633BA133828',
-        '9282550471': '20261222003030F3F5FDB811'
-      };
-      if (verifiedStaleAirtimeRequests[currentAirtimeUserId] === rememberedLocalRequest) {
-        this.state.airtimePendingRequestId = '';
-        try { localStorage.removeItem('mmh_airtime_pending_request'); } catch (e) {}
-      }
 
       // Reconcile any locally remembered request against the latest synced ledger.
       // A definitive backend failure/refund must clear the old Check Pending button.
