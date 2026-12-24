@@ -2806,19 +2806,38 @@
           return;
         }
 
-        container.innerHTML = filtered.map(task => {
+        // Keep CardNex first and CardSale second; preserve the existing
+        // relative order of every other Dynamic Task.
+        const getTaskPlacementPriority = task => {
+          const name = String(task.name || task.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (name.includes('cardnex') || name.includes('cardness')) return 0;
+          if (name.includes('cardsale')) return 1;
+          return 2;
+        };
+        const orderedTasks = filtered
+          .map((task, index) => ({ task, index }))
+          .sort((a, b) =>
+            getTaskPlacementPriority(a.task) - getTaskPlacementPriority(b.task) ||
+            a.index - b.index
+          )
+          .map(item => item.task);
+
+        container.innerHTML = orderedTasks.map(task => {
           const status = String(task.status || 'Active');
           const normalizedStatus = status.toLowerCase();
           const taskStatus = String(task.task_status || '').toLowerCase();
           const isPaused = taskStatus === 'paused' || normalizedStatus === 'paused';
           const statusStyles = this.getTaskStatusBadge(status);
           const taskIdValue = String(task.id ?? task.task_id ?? '');
-          // One task ID only: display the internal ID.
-          // CardSale alone keeps its existing Mini App display exception.
+          // Keep the visible numbering aligned with the requested order.
+          // These are display labels only; backend task IDs remain unchanged.
+          const taskDisplayName = String(task.name || task.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
           const displayTaskId = String(
-            taskIdValue === 'TASK_5302203230_13653'
-              ? 'TASK_00002'
-              : taskIdValue
+            taskDisplayName.includes('cardnex') || taskDisplayName.includes('cardness')
+              ? 'TASK_00001'
+              : taskIdValue === 'TASK_5302203230_13653'
+                ? 'TASK_00002'
+                : taskIdValue
           );
           const isDynamicTask = task.dynamic_task === true ||
             task.task_type === 'dynamic' ||
