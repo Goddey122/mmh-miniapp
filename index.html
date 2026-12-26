@@ -1016,6 +1016,36 @@
         </button>
       </div>
 
+      <!-- MMH AI Support -->
+      <section id="mmhAiSupportCard" class="bg-gray-900 border border-emerald-500/30 rounded-3xl p-4 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-2xl">🤖</div>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-base font-extrabold text-white">MMH AI Support</h3>
+            <p class="text-xs text-gray-400 leading-relaxed">Get quick answers about tasks, earnings, bonuses, withdrawals and airtime/data.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="mmhAiFaqTab" onclick="MMHAISupport.showTab('faq')" class="rounded-xl px-3 py-2.5 text-xs font-bold bg-emerald-500 text-gray-950">Frequently Asked Questions</button>
+          <button type="button" id="mmhAiChatTab" onclick="MMHAISupport.showTab('chat')" class="rounded-xl px-3 py-2.5 text-xs font-bold bg-gray-800 text-gray-300">Chat with AI</button>
+        </div>
+        <div id="mmhAiFaqPanel" class="space-y-3">
+          <p class="text-xs text-gray-400">Choose a category, then tap a question to view its answer.</p>
+          <div id="mmhAiFaqCategories" class="space-y-3"></div>
+        </div>
+        <div id="mmhAiChatPanel" class="hidden space-y-3">
+          <div id="mmhAiChatMessages" class="max-h-80 overflow-y-auto space-y-3 rounded-2xl bg-gray-950/70 border border-gray-800 p-3" aria-live="polite">
+            <div class="rounded-xl bg-gray-800 p-3 text-xs text-gray-200 leading-relaxed">Hello! I'm MMH AI Support. Ask me anything about using MAKE MONEY HUB and earning on the platform.</div>
+          </div>
+          <form onsubmit="return MMHAISupport.sendMessage(event)" class="space-y-2">
+            <textarea id="mmhAiChatInput" rows="3" maxlength="1000" placeholder="Type your question here..." class="w-full resize-none rounded-xl bg-gray-950 border border-gray-700 px-3 py-3 text-sm text-white placeholder-gray-500 outline-none focus:border-emerald-500"></textarea>
+            <button id="mmhAiSendButton" type="submit" class="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-extrabold text-sm py-3">Send Message</button>
+          </form>
+          <p class="text-[11px] text-gray-500 leading-relaxed">For payment, account-specific or unresolved issues, contact our human support team.</p>
+          <button type="button" onclick="window.openMMHSupport()" class="w-full rounded-xl border border-gray-700 bg-gray-800 py-3 text-xs font-bold text-white">Contact Human Support</button>
+        </div>
+      </section>
+
       <!-- FAQ Accordion -->
       <div class="bg-gray-900/70 border border-gray-800 rounded-3xl p-4 space-y-3">
         <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">How It Works</h3>
@@ -5546,5 +5576,234 @@
       });
     });
   </script>
+
+  <script>
+    (function () {
+      const FAQS = [
+        { id: 1, category: "Getting Started", question: "What is MAKE MONEY HUB?", answer: "MAKE MONEY HUB is a Telegram-based earning platform where members can earn by completing Dynamic Tasks, inviting referrals, claiming Daily Bonuses and participating in Extra Income opportunities. Eligible users can also buy airtime and data and request withdrawals." },
+        { id: 2, category: "Getting Started", question: "How do I create an account?", answer: "Open the official @MakeMoneyHubBot Telegram bot and send /start. Follow the instructions shown by the bot to access your MAKE MONEY HUB account." },
+        { id: 3, category: "Getting Started", question: "How do I open the Mini App?", answer: "Open @MakeMoneyHubBot on Telegram, send /start if needed, and tap the Open Mini App button. Use the same Telegram account you registered with." },
+        { id: 4, category: "Getting Started", question: "Why must I join the official Telegram channel?", answer: "Membership of the official MAKE MONEY HUB Telegram channel is required to access the Mini App. Join @MakeMoney_Hub, return to the bot or Mini App, and complete the membership verification." },
+        { id: 5, category: "Getting Started", question: "What happens if I leave the official Telegram channel?", answer: "If you leave the official channel, access to the Mini App may be restricted. Rejoin @MakeMoney_Hub and verify your membership to restore access. The WhatsApp group is optional." },
+        { id: 6, category: "Getting Started", question: "How do I contact customer support?", answer: "Use the Contact Support option in the Help Center or visit our official customer service: https://t.me/INVESTORGODDEY." },
+
+        { id: 7, category: "Dynamic Tasks", question: "How do I complete a Dynamic Task?", answer: "Open Available Tasks, choose a task, read all its instructions carefully, tap Open Link, complete the required activity, and return to submit the requested proof." },
+        { id: 8, category: "Dynamic Tasks", question: "How do I open a task registration link?", answer: "Open the task you want to complete and tap its Open Link button. Complete the registration or activity on the destination platform, then return to MAKE MONEY HUB." },
+        { id: 9, category: "Dynamic Tasks", question: "How do I register with an invitation code?", answer: "Check the selected task's instructions for its invitation or referral code. Enter that exact code during registration where requested. Different tasks may use different codes." },
+        { id: 10, category: "Dynamic Tasks", question: "How do I submit task proof?", answer: "Return to the task in MAKE MONEY HUB, follow the proof-submission instructions, enter the requested details and upload a clear screenshot showing the required information." },
+        { id: 11, category: "Dynamic Tasks", question: "What should my task screenshot show?", answer: "Your screenshot must clearly show the exact information requested in that task's instructions, such as your username, user ID, dashboard or completed action. Do not crop out important details." },
+        { id: 12, category: "Dynamic Tasks", question: "How long does task approval take?", answer: "Task approval normally takes 12–24 hours after submission. If your task has not been approved after 24 hours, contact official support at https://t.me/INVESTORGODDEY and provide the task name and submission details." },
+        { id: 13, category: "Dynamic Tasks", question: "Why was my task rejected?", answer: "A task may be rejected if the required activity was not completed, the registration details are incorrect, the screenshot is missing or unclear, or the task instructions were not followed. Review the task requirements and rejection message." },
+        { id: 14, category: "Dynamic Tasks", question: "Can I resubmit a rejected task?", answer: "Resubmission depends on the task's rules and whether another attempt is available. Check the task instructions and the message attached to the rejection. If you believe the rejection was incorrect, contact official support." },
+        { id: 15, category: "Dynamic Tasks", question: "Can I complete the same task more than once?", answer: "Do not submit the same task repeatedly unless its instructions specifically allow it. Each task has its own eligibility and completion rules." },
+
+        { id: 16, category: "Referral Earnings", question: "How does the referral programme work?", answer: "Share your personal referral link with others. When someone joins through your link and completes the qualifying activities, you can earn a referral reward." },
+        { id: 17, category: "Referral Earnings", question: "Where can I find my referral link?", answer: "Open the Invite Friends or Referral section in the Mini App. Your personal referral link is displayed there for you to copy and share." },
+        { id: 18, category: "Referral Earnings", question: "How much do I earn per qualifying referral?", answer: "You earn ₦300 for each referred user after that person completes 2 approved Dynamic Tasks." },
+        { id: 19, category: "Referral Earnings", question: "When is my referral reward credited?", answer: "The referral reward becomes eligible after the person you invited completes 2 approved Dynamic Tasks. The reward is credited after the platform confirms the qualifying activity." },
+        { id: 20, category: "Referral Earnings", question: "Why is my referral reward missing?", answer: "Check whether the person joined through your referral link and completed 2 approved Dynamic Tasks. If the requirements are met and the reward is still missing, contact official support at https://t.me/INVESTORGODDEY." },
+
+        { id: 21, category: "Daily Bonus", question: "How much is the Daily Bonus?", answer: "The Daily Bonus is ₦40 when you meet the claim requirements." },
+        { id: 22, category: "Daily Bonus", question: "How often can I claim the Daily Bonus?", answer: "You can claim the Daily Bonus once every 24 hours, provided you meet the eligibility requirements." },
+        { id: 23, category: "Daily Bonus", question: "Why can't I claim my Daily Bonus?", answer: "You may still be within the 24-hour cooldown, may not have completed the required verified adverts, or may still be within the 120-second lock. Check the eligibility message in the Daily Bonus section." },
+        { id: 24, category: "Daily Bonus", question: "What are verified adverts?", answer: "Verified adverts are advert views that the platform has successfully recorded as completed. The Daily Bonus requires 5 verified adverts before you can claim." },
+        { id: 25, category: "Daily Bonus", question: "Why is my Daily Bonus locked?", answer: "The bonus remains locked until the required 5 verified adverts and the 120-second lock requirement have been satisfied. Follow the eligibility information displayed in the Daily Bonus section." },
+
+        { id: 26, category: "Extra Income", question: "What is Extra Income?", answer: "Extra Income is a section where you can find additional earning opportunities separate from the regular Dynamic Tasks list." },
+        { id: 27, category: "Extra Income", question: "How do I join an Extra Income opportunity?", answer: "Open Extra Income, choose an available opportunity, read its instructions carefully, and follow the participation steps shown." },
+        { id: 28, category: "Extra Income", question: "How do I submit Extra Income proof?", answer: "Open the opportunity you participated in, provide the requested details, and upload a clear screenshot or other proof required by its instructions." },
+        { id: 29, category: "Extra Income", question: "How many attempts do I have for Extra Income?", answer: "Each Extra Income opportunity allows a maximum of 3 submission attempts. Check the opportunity screen for your remaining attempts." },
+        { id: 30, category: "Extra Income", question: "How long does Extra Income review take?", answer: "Extra Income submissions are reviewed after you submit them. If you need an update or believe your submission has taken unusually long, contact official support at https://t.me/INVESTORGODDEY." },
+
+        { id: 31, category: "Withdrawals", question: "What is the minimum Task Wallet withdrawal?", answer: "The minimum withdrawal from the Task Wallet is ₦600. Task Wallet withdrawals are available on Saturdays from 5 PM to 6 PM, Nigeria time." },
+        { id: 32, category: "Withdrawals", question: "What is the minimum Referral Wallet withdrawal?", answer: "The minimum withdrawal from the Referral Wallet is ₦1,500. Referral Wallet withdrawals are available on Mondays, Wednesdays and Fridays from 8 PM to 9 PM, Nigeria time." },
+        { id: 33, category: "Withdrawals", question: "When can I request a Task Wallet withdrawal?", answer: "Task Wallet withdrawals are available on Saturdays from 5 PM to 6 PM, Africa/Lagos time, once your balance meets the ₦600 minimum." },
+        { id: 34, category: "Withdrawals", question: "When can I request a Referral Wallet withdrawal?", answer: "Referral Wallet withdrawals are available on Mondays, Wednesdays and Fridays from 8 PM to 9 PM, Africa/Lagos time, once your balance meets the ₦1,500 minimum." },
+        { id: 35, category: "Withdrawals", question: "How do I submit withdrawal proof?", answer: "After your withdrawal is approved, use the Submit Withdrawal Proof button and upload the requested screenshot showing the bank transaction remark or narration containing MAKE MONEY HUB." },
+        { id: 36, category: "Withdrawals", question: "Why is my withdrawal pending?", answer: "A pending withdrawal means it has not completed the review or processing steps yet. Do not submit repeated requests for the same withdrawal. If it remains unresolved, contact official support with your withdrawal reference." },
+        { id: 37, category: "Withdrawals", question: "How long does withdrawal processing take?", answer: "Approved withdrawals normally take 12–24 hours to process. If the payment has not arrived after that period, contact official support at https://t.me/INVESTORGODDEY with your withdrawal reference." },
+
+        { id: 38, category: "Airtime and Data", question: "How do I buy airtime?", answer: "Open Buy Airtime/Data, select Airtime, choose your network, enter the phone number and amount, review the details, and confirm the purchase. Airtime purchases use your Task Wallet." },
+        { id: 39, category: "Airtime and Data", question: "How do I buy data?", answer: "Open Buy Airtime/Data, select Data, choose your network and available data plan, enter the phone number, review the details, and confirm the purchase." },
+        { id: 40, category: "Airtime and Data", question: "Which networks are supported?", answer: "The supported networks are MTN, Airtel, Glo and 9mobile." },
+        { id: 41, category: "Airtime and Data", question: "What is the minimum airtime or data purchase?", answer: "The minimum airtime or data purchase amount is ₦200. Purchases are deducted from your Task Wallet." },
+        { id: 42, category: "Airtime and Data", question: "What should I do if my airtime or data purchase is pending?", answer: "Wait for the transaction status to be confirmed. Do not make another purchase for the same number and amount while the first transaction is pending. If it remains unresolved, contact official support with the request reference." },
+        { id: 43, category: "Airtime and Data", question: "What happens if my airtime or data purchase fails?", answer: "A failed transaction should be confirmed by the platform before any refund is treated as completed. Check the purchase status and contact official support if the failure or wallet adjustment is not resolved." },
+        { id: 44, category: "Airtime and Data", question: "Will I get a refund for a failed purchase?", answer: "If a purchase is confirmed as failed and your wallet was charged, the eligible amount should be refunded through the platform's transaction process. If the refund is not reflected, contact official support with your request reference." },
+
+        { id: 45, category: "Account and Technical Support", question: "What should I do if the Mini App is not loading?", answer: "Check your internet connection, close and reopen the Mini App from the official Telegram bot, and try the refresh or Bot Sync option. If the issue continues, contact official support." },
+        { id: 46, category: "Account and Technical Support", question: "Why is my balance not updating?", answer: "Refresh the Mini App or use Bot Sync to reload your latest information. If the balance still appears incorrect, contact official support and explain what changed. Do not share passwords or security codes." },
+        { id: 47, category: "Account and Technical Support", question: "Why are my available tasks showing zero?", answer: "Refresh the Mini App and use Bot Sync to reload the Dynamic Tasks list. Some tasks may also be unavailable when their eligibility or availability conditions are not met. Contact support if the list remains incorrect." },
+        { id: 48, category: "Account and Technical Support", question: "What should I do if a button is not responding?", answer: "Check your connection, reopen the Mini App and try again. If the button still does not work, contact official support and describe the screen and action that caused the issue." },
+        { id: 50, category: "Account and Technical Support", question: "Can I use my MAKE MONEY HUB account if I change phones?", answer: "Yes. Open Telegram on your new phone, sign in with the same Telegram account, open @MakeMoneyHubBot and launch the Mini App. Your account is linked to your Telegram account." }
+      ];
+
+      const SUPPORT_URL = "https://t.me/INVESTORGODDEY";
+      const CHANNEL_URL = "https://t.me/MakeMoney_Hub";
+      let chatHistory = [];
+
+      function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+
+      function renderFAQs() {
+        const root = document.getElementById("mmhAiFaqCategories");
+        if (!root) return;
+        const categories = [...new Set(FAQS.map(item => item.category))];
+        root.innerHTML = categories.map((category, index) => {
+          const entries = FAQS.filter(item => item.category === category);
+          return `
+            <div class="rounded-2xl border border-gray-800 overflow-hidden">
+              <button type="button" onclick="MMHAISupport.toggleCategory(${index})" class="w-full flex items-center justify-between gap-3 px-3 py-3 bg-gray-950/80 text-left">
+                <span class="text-xs font-extrabold text-white">${escapeHTML(category)} <span class="text-gray-500 font-medium">(${entries.length})</span></span>
+                <span id="mmhAiCategoryIcon-${index}" class="text-gray-400">+</span>
+              </button>
+              <div id="mmhAiCategory-${index}" class="hidden p-2 space-y-2 bg-gray-900/60">
+                ${entries.map(item => `
+                  <div class="rounded-xl border border-gray-800 bg-gray-950/60 overflow-hidden">
+                    <button type="button" onclick="MMHAISupport.toggleAnswer(${item.id})" class="w-full text-left flex items-center justify-between gap-2 px-3 py-3">
+                      <span class="text-xs font-semibold text-gray-200">${escapeHTML(item.question)}</span>
+                      <span id="mmhAiAnswerIcon-${item.id}" class="text-emerald-400 shrink-0">+</span>
+                    </button>
+                    <div id="mmhAiAnswer-${item.id}" class="hidden px-3 pb-3 text-xs leading-relaxed text-gray-400 whitespace-pre-line">${escapeHTML(item.answer)}</div>
+                  </div>`).join("")}
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      window.MMHAISupport = {
+        showTab(tab) {
+          const faq = tab !== "chat";
+          document.getElementById("mmhAiFaqPanel").classList.toggle("hidden", !faq);
+          document.getElementById("mmhAiChatPanel").classList.toggle("hidden", faq);
+          document.getElementById("mmhAiFaqTab").className = faq
+            ? "rounded-xl px-3 py-2.5 text-xs font-bold bg-emerald-500 text-gray-950"
+            : "rounded-xl px-3 py-2.5 text-xs font-bold bg-gray-800 text-gray-300";
+          document.getElementById("mmhAiChatTab").className = faq
+            ? "rounded-xl px-3 py-2.5 text-xs font-bold bg-gray-800 text-gray-300"
+            : "rounded-xl px-3 py-2.5 text-xs font-bold bg-emerald-500 text-gray-950";
+        },
+        toggleCategory(index) {
+          const panel = document.getElementById("mmhAiCategory-" + index);
+          const icon = document.getElementById("mmhAiCategoryIcon-" + index);
+          if (!panel) return;
+          const opening = panel.classList.contains("hidden");
+          panel.classList.toggle("hidden", !opening);
+          if (icon) icon.textContent = opening ? "−" : "+";
+        },
+        toggleAnswer(id) {
+          const panel = document.getElementById("mmhAiAnswer-" + id);
+          const icon = document.getElementById("mmhAiAnswerIcon-" + id);
+          if (!panel) return;
+          const opening = panel.classList.contains("hidden");
+          panel.classList.toggle("hidden", !opening);
+          if (icon) icon.textContent = opening ? "−" : "+";
+        },
+        async sendMessage(event) {
+          if (event) event.preventDefault();
+          const input = document.getElementById("mmhAiChatInput");
+          const button = document.getElementById("mmhAiSendButton");
+          const panel = document.getElementById("mmhAiChatMessages");
+          const message = String(input.value || "").trim();
+          if (!message) return false;
+          if (message.length > 1000) {
+            this.addMessage("Please keep your message under 1,000 characters.", "assistant");
+            return false;
+          }
+
+          const tg = window.Telegram && window.Telegram.WebApp;
+          const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+          const initData = tg && tg.initData ? tg.initData : "";
+          if (!user || !user.id || !initData) {
+            this.addMessage("Please open MAKE MONEY HUB from the official Telegram bot to use AI Support.", "assistant");
+            return false;
+          }
+
+          this.addMessage(message, "user");
+          input.value = "";
+          input.disabled = true;
+          button.disabled = true;
+          button.textContent = "Sending...";
+          this.addMessage("Please wait while I prepare an answer...", "loading");
+
+          try {
+            const response = await fetch("https://mmh-api-bridge-v2.goddeychinonso122.workers.dev", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Telegram-Init-Data": initData
+              },
+              body: JSON.stringify({
+                command: "mmh_ai_support",
+                user_id: user.id,
+                payload: { message, history: chatHistory.slice(-8) }
+              })
+            });
+            const result = await response.json();
+            const loading = panel.querySelector('[data-role="loading"]');
+            if (loading) loading.remove();
+            if (!response.ok || result.ok !== true || typeof result.answer !== "string") {
+              const errorText = result.channel_required
+                ? "Please join the official Telegram channel, then reopen the Mini App and try again."
+                : (result.error || "AI Support is temporarily unavailable.");
+              this.addMessage(errorText + " You can also contact human support.", "assistant");
+              this.addSupportLink();
+            } else {
+              chatHistory.push({ role: "user", content: message });
+              chatHistory.push({ role: "assistant", content: result.answer });
+              chatHistory = chatHistory.slice(-8);
+              this.addMessage(result.answer, "assistant");
+            }
+          } catch (error) {
+            const loading = panel.querySelector('[data-role="loading"]');
+            if (loading) loading.remove();
+            this.addMessage("I couldn't connect just now. Please try again or contact human support.", "assistant");
+            this.addSupportLink();
+          } finally {
+            input.disabled = false;
+            button.disabled = false;
+            button.textContent = "Send Message";
+            input.focus();
+          }
+          return false;
+        },
+        addMessage(text, role) {
+          const panel = document.getElementById("mmhAiChatMessages");
+          const bubble = document.createElement("div");
+          bubble.className = role === "user"
+            ? "ml-8 rounded-xl bg-emerald-500/15 border border-emerald-500/20 p-3 text-xs text-emerald-100 leading-relaxed whitespace-pre-wrap"
+            : "mr-3 rounded-xl bg-gray-800 p-3 text-xs text-gray-200 leading-relaxed whitespace-pre-wrap";
+          bubble.textContent = text;
+          if (role === "loading") bubble.dataset.role = "loading";
+          panel.appendChild(bubble);
+          panel.scrollTop = panel.scrollHeight;
+        },
+        addSupportLink() {
+          const panel = document.getElementById("mmhAiChatMessages");
+          const link = document.createElement("a");
+          link.href = SUPPORT_URL;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Contact official MMH support";
+          link.className = "block text-center text-xs font-bold text-emerald-400 underline py-2";
+          panel.appendChild(link);
+          panel.scrollTop = panel.scrollHeight;
+        }
+      };
+
+      document.addEventListener("DOMContentLoaded", renderFAQs);
+      if (document.readyState !== "loading") renderFAQs();
+      document.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.shiftKey && document.activeElement?.id === "mmhAiChatInput") {
+          event.preventDefault();
+          window.MMHAISupport.sendMessage(event);
+        }
+      });
+    })();
+  </script>
+
 </body>
 </html>
