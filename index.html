@@ -3044,7 +3044,7 @@
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path>
                   </svg>
-                  How to Perform Task
+                  How to Perform Tasks
                 </button>
               ` : ''}
               ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
@@ -3120,14 +3120,14 @@
           );
 
           if (!result || result.ok !== true) {
-            throw new Error((result && result.error) || 'Could not send the registration video.');
+            throw new Error((result && result.error) || 'Could not send the task tutorial video.');
           }
 
           BOT_BRIDGE.haptic('success');
-          this.showToast('Registration video sent to your private Telegram chat.');
+          this.showToast('Task tutorial video sent to your private Telegram chat.');
         } catch (err) {
           BOT_BRIDGE.haptic('error');
-          this.showToast(err.message || 'Unable to send the registration video. Please try again.', 'error');
+          this.showToast(err.message || 'Unable to send the task tutorial video. Please try again.', 'error');
         } finally {
           if (button) {
             button.disabled = false;
