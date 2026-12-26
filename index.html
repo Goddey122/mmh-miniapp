@@ -1468,10 +1468,18 @@
           payload
         };
 
-        // Keep all established MMH commands on the original live Worker.
-        // Route only the new VTpass Airtime/Data commands through isolated V2.
-        const airtimeCommands = ['ma_data_variations', 'ma_airtime_purchase', 'ma_airtime_purchase_status', 'ma_airtime_manual_reviews', 'ma_airtime_manual_review_resolve', 'ma_airtime_manual_review_details'];
-        const webhookUrl = airtimeCommands.includes(command)
+        // Keep established MMH commands on the original live Worker.
+        // Route VTpass Airtime/Data and Dynamic Task registration-video delivery through isolated V2.
+        const v2Commands = [
+          'ma_data_variations',
+          'ma_airtime_purchase',
+          'ma_airtime_purchase_status',
+          'ma_airtime_manual_reviews',
+          'ma_airtime_manual_review_resolve',
+          'ma_airtime_manual_review_details',
+          API_CONFIG.COMMANDS.VIEW_TASK_REGISTRATION_VIDEO
+        ];
+        const webhookUrl = v2Commands.includes(command)
           ? API_CONFIG.AIRTIME_WEBHOOK_URL
           : API_CONFIG.WEBHOOK_URL;
 
