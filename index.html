@@ -1288,6 +1288,7 @@
         AD_STATUS: 'ma_ad_status',
         RANDOM_AD: 'ma_random_ad',
         VIEW_TASK_EXAMPLE: 'ma_view_dynamic_task_example',
+        VIEW_TASK_REGISTRATION_VIDEO: 'ma_view_dynamic_task_registration_video',
         EXTRA_INCOME_OPPORTUNITIES: 'ma_extra_income_opportunities',
         SUBMIT_EXTRA_INCOME: 'ma_submit_extra_income',
         VIEW_EXTRA_INCOME_EXAMPLE: 'ma_view_extra_income_example'
@@ -3030,6 +3031,14 @@
               <p class="text-xs text-gray-300 leading-relaxed whitespace-pre-line bg-gray-950/70 p-3 rounded-2xl border border-gray-800/80">
                 ${this.escapeHTML(task.instructions || 'Follow the registration link and submit valid proof.')}
               </p>
+              ${isDynamicTask && String(task.registration_video_file_id || '').trim() ? `
+                <button type="button" onclick="App.viewTaskRegistrationVideo(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path>
+                  </svg>
+                  How to Register
+                </button>
+              ` : ''}
               ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
                 <button type="button" onclick="App.viewTaskProofExample(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -3081,6 +3090,42 @@
             </div>
           `;
         }).join('');
+      },
+
+      async viewTaskRegistrationVideo(button, taskId) {
+        if (button && button.disabled) return;
+        const selectedTaskId = String(taskId || '').trim();
+        if (!selectedTaskId) {
+          this.showToast('Task ID is missing. Please refresh and try again.', 'error');
+          return;
+        }
+        if (button) {
+          button.disabled = true;
+          button.textContent = 'Sending video...';
+        }
+
+        try {
+          const result = await BOT_BRIDGE.callBot(
+            API_CONFIG.COMMANDS.VIEW_TASK_REGISTRATION_VIDEO,
+            { task_id: selectedTaskId },
+            { allowSendDataFallback: false }
+          );
+
+          if (!result || result.ok !== true) {
+            throw new Error((result && result.error) || 'Could not send the registration video.');
+          }
+
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Registration video sent to your private Telegram chat.');
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast(err.message || 'Unable to send the registration video. Please try again.', 'error');
+        } finally {
+          if (button) {
+            button.disabled = false;
+            button.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path></svg> How to Register';
+          }
+        }
       },
 
       async viewTaskProofExample(button, taskId) {
