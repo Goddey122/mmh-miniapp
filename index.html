@@ -132,13 +132,24 @@
     /* Account access gate: keep the Mini App hidden until the backend verifies access. */
     #accountAccessGate { display: none; }
     body.mmh-boot-check > *:not(#accountAccessGate),
-    body.mmh-restricted > *:not(#accountAccessGate) {
+    body.mmh-restricted > *:not(#accountAccessGate),
+    body.mmh-channel-required > *:not(#accountAccessGate) {
       display: none !important;
     }
     body.mmh-boot-check #accountAccessGate,
-    body.mmh-restricted #accountAccessGate {
+    body.mmh-restricted #accountAccessGate,
+    body.mmh-channel-required #accountAccessGate {
       display: flex !important;
     }
+    #accountAccessGate .gate-channel-join {
+      display:block;width:100%;margin-top:22px;padding:16px 18px;border:0;border-radius:16px;
+      background:#1769ed;color:#fff;font-size:16px;font-weight:800;cursor:pointer;
+    }
+    #accountAccessGate .gate-channel-verify {
+      display:block;width:100%;margin-top:10px;padding:15px 18px;border:1px solid #1769ed;
+      border-radius:16px;background:#fff;color:#1769ed;font-size:15px;font-weight:800;cursor:pointer;
+    }
+    #accountAccessGate .gate-channel-note { margin-top:14px;font-size:13px;line-height:1.55;color:#64748b; }
     #accountAccessGate {
       position: fixed;
       inset: 0;
@@ -1266,6 +1277,7 @@
       // Paste your Telebot Creator Webhook / API endpoint URL here (or pass via ?api=... URL param)
       WEBHOOK_URL: 'https://mmh-api-bridge.goddeychinonso122.workers.dev',
       AIRTIME_WEBHOOK_URL: 'https://mmh-api-bridge-v2.goddeychinonso122.workers.dev',
+      CHANNEL_MEMBERSHIP_URL: 'https://mmh-api-bridge-v2.goddeychinonso122.workers.dev',
       COMMANDS: {
         HOME: 'ma_home',
         TASKS: 'ma_dynamic_tasks',
@@ -1291,6 +1303,96 @@
      */
     const BOT_BRIDGE = {
       tg: window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null,
+      channelMembershipCheckedAt: 0,
+      channelMembershipLastResult: null,
+      channelMembershipPromise: null,
+      channelMembershipMonitorStarted: false,
+
+      async checkChannelMembership(force = false) {
+        const user = this.getUser();
+        const initData = this.getInitData();
+
+        if (!user || !user.id || !initData) {
+          return { ok: false, is_member: false, error: 'Open MAKE MONEY HUB from the Telegram bot to verify membership.' };
+        }
+
+        if (
+          !force &&
+          this.channelMembershipLastResult?.ok === true &&
+          this.channelMembershipLastResult?.is_member === true &&
+          Date.now() - this.channelMembershipCheckedAt < 5000
+        ) {
+          return this.channelMembershipLastResult;
+        }
+
+        if (this.channelMembershipPromise) return this.channelMembershipPromise;
+
+        this.channelMembershipPromise = (async () => {
+          try {
+            const response = await fetch(API_CONFIG.CHANNEL_MEMBERSHIP_URL, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Telegram-Init-Data': initData
+              },
+              body: JSON.stringify({
+                command: 'mmh_channel_membership',
+                user_id: user.id,
+                initData
+              })
+            });
+
+            let result;
+            try {
+              result = await response.json();
+            } catch {
+              return { ok: false, is_member: false, error: 'Invalid membership response.' };
+            }
+
+            if (!response.ok || result?.ok !== true) {
+              return {
+                ok: false,
+                is_member: false,
+                error: result?.error || 'Membership verification is temporarily unavailable.'
+              };
+            }
+
+            this.channelMembershipLastResult = result;
+            this.channelMembershipCheckedAt = Date.now();
+            return result;
+          } catch (error) {
+            return {
+              ok: false,
+              is_member: false,
+              error: error?.message || 'Could not verify channel membership.'
+            };
+          } finally {
+            this.channelMembershipPromise = null;
+          }
+        })();
+
+        return this.channelMembershipPromise;
+      },
+
+      startChannelMembershipMonitoring() {
+        if (this.channelMembershipMonitorStarted) return;
+        this.channelMembershipMonitorStarted = true;
+
+        const checkAgain = async () => {
+          const result = await this.checkChannelMembership(true);
+          if (!result.ok || result.is_member !== true) {
+            App.showChannelMembershipGate(result);
+          } else if (document.body.classList.contains('mmh-channel-required')) {
+            window.location.reload();
+          }
+        };
+
+        setInterval(checkAgain, 15000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) checkAgain();
+        });
+        window.addEventListener('focus', checkAgain);
+      },
 
       initTelegram() {
         if (!this.tg) return;
@@ -1344,6 +1446,12 @@
        * via your Webhook API if configured, or dispatches via Telegram.WebApp.sendData().
        */
       async callBot(command, payload = {}, options = { allowSendDataFallback: false }) {
+        const membership = await this.checkChannelMembership();
+        if (!membership.ok || membership.is_member !== true) {
+          App.showChannelMembershipGate(membership);
+          throw new Error('Join the official MAKE MONEY HUB channel to continue.');
+        }
+
         const user = this.getUser();
         const requestBody = {
           command,
@@ -1544,6 +1652,14 @@
 
       async init() {
         BOT_BRIDGE.initTelegram();
+
+        // Require current official-channel membership before rendering or syncing the Mini App.
+        const channelMembership = await BOT_BRIDGE.checkChannelMembership(true);
+        if (!channelMembership.ok || channelMembership.is_member !== true) {
+          this.showChannelMembershipGate(channelMembership);
+          return;
+        }
+        BOT_BRIDGE.startChannelMembershipMonitoring();
 
         // Populate Telegram user identity immediately if available
         const tgUser = BOT_BRIDGE.getUser();
@@ -1866,6 +1982,40 @@
 
         this.state.isSynced = true;
       },
+      showChannelMembershipGate(data = {}) {
+        const gate = document.getElementById('accountAccessGate');
+        if (!gate || document.body.classList.contains('mmh-restricted')) return;
+
+        document.body.classList.remove('mmh-boot-check');
+        document.body.classList.add('mmh-channel-required');
+
+        const detail = data?.error
+          ? 'We could not confirm your membership. Join the channel if you have not already, then try verification again.'
+          : 'You must remain a member of our official Telegram channel to use MAKE MONEY HUB.';
+
+        gate.innerHTML = `
+          <div class="gate-card">
+            <div style="font-size:58px;line-height:1;margin-bottom:18px" aria-hidden="true">🔒</div>
+            <h1 style="font-size:25px;font-weight:900;color:#111827;margin:0 0 12px">Official Channel Membership Required</h1>
+            <p style="font-size:15px;line-height:1.65;color:#374151;margin:0">
+              ${detail}
+            </p>
+            <p style="font-size:15px;line-height:1.65;color:#1769ed;font-weight:800;margin:14px 0 0">
+              Join @MakeMoney_Hub to continue.
+            </p>
+            <button type="button" class="gate-channel-join" onclick="window.openMMHChannel()">
+              Join Official Channel
+            </button>
+            <button type="button" class="gate-channel-verify" onclick="window.verifyMMHChannelMembership()">
+              I've Joined — Verify Membership
+            </button>
+            <p id="mmhChannelVerifyStatus" class="gate-channel-note" aria-live="polite">
+              Your Mini App access will return after Telegram confirms your membership.
+            </p>
+          </div>
+        `;
+      },
+
       showAccessRestriction(data = {}) {
         const gate = document.getElementById('accountAccessGate');
         if (!gate) return;
@@ -1980,6 +2130,8 @@
           } catch (error) {
             homeError = error;
           }
+
+          if (document.body.classList.contains('mmh-channel-required')) return;
 
           // Load other dashboard data only after the wallet response is applied.
           const secondaryResults = await Promise.allSettled([
@@ -4456,6 +4608,31 @@
         tg.openTelegramLink(url);
       } else {
         window.location.href = url;
+      }
+    };
+
+    window.verifyMMHChannelMembership = async function() {
+      const status = document.getElementById('mmhChannelVerifyStatus');
+      const button = document.querySelector('.gate-channel-verify');
+      if (button) {
+        button.disabled = true;
+        button.textContent = 'Checking Membership...';
+      }
+      if (status) status.textContent = 'Checking your current membership with Telegram...';
+
+      const result = await BOT_BRIDGE.checkChannelMembership(true);
+      if (result.ok && result.is_member === true) {
+        if (status) status.textContent = 'Membership confirmed. Reopening MAKE MONEY HUB...';
+        window.location.reload();
+        return;
+      }
+
+      App.showChannelMembershipGate(result);
+      const refreshedStatus = document.getElementById('mmhChannelVerifyStatus');
+      if (refreshedStatus) {
+        refreshedStatus.textContent = result.error
+          ? result.error + ' Please join the channel and try again.'
+          : 'Telegram does not show you as a channel member yet. Join the channel and verify again.';
       }
     };
 
