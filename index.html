@@ -3039,24 +3039,26 @@
               <p class="text-xs text-gray-300 leading-relaxed whitespace-pre-line bg-gray-950/70 p-3 rounded-2xl border border-gray-800/80">
                 ${this.escapeHTML(task.instructions || 'Follow the registration link and submit valid proof.')}
               </p>
-              ${isDynamicTask && String(task.registration_video_file_id || '').trim() ? `
-                <button type="button" onclick="App.viewTaskRegistrationVideo(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path>
-                  </svg>
-                  How to Perform Tasks
-                </button>
-              ` : ''}
-              ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
-                <button type="button" onclick="App.viewTaskProofExample(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"></path>
-                  </svg>
-                  View Example Proof
-                </button>
-              ` : ''}
+              <div class="flex flex-col items-start gap-2">
+                ${isDynamicTask && String(task.registration_video_file_id || '').trim() ? `
+                  <button type="button" onclick="App.viewTaskRegistrationVideo(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path>
+                    </svg>
+                    How to Perform Tasks
+                  </button>
+                ` : ''}
+                ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
+                  <button type="button" onclick="App.viewTaskProofExample(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                      <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"></path>
+                    </svg>
+                    View Example Proof
+                  </button>
+                ` : ''}
+              </div>
 
               ${task.admin_note ? `
                 <div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
