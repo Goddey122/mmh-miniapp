@@ -5707,8 +5707,7 @@
               const errorText = result.channel_required
                 ? "Please join the official Telegram channel, then reopen the Mini App and try again."
                 : (result.error || "AI Support is temporarily unavailable.");
-              this.addMessage(errorText + " You can also contact human support.", "assistant");
-              this.addSupportLink();
+              this.addMessage(errorText, "assistant");
             } else {
               chatHistory.push({ role: "user", content: message });
               chatHistory.push({ role: "assistant", content: result.answer });
@@ -5718,8 +5717,7 @@
           } catch (error) {
             const loading = panel.querySelector('[data-role="loading"]');
             if (loading) loading.remove();
-            this.addMessage("I couldn't connect just now. Please try again or contact human support.", "assistant");
-            this.addSupportLink();
+            this.addMessage("I couldn't connect just now. Please try again.", "assistant");
           } finally {
             input.disabled = false;
             button.disabled = false;
