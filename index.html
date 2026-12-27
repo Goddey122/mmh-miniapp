@@ -3039,23 +3039,34 @@
               <p class="text-xs text-gray-300 leading-relaxed whitespace-pre-line bg-gray-950/70 p-3 rounded-2xl border border-gray-800/80">
                 ${this.escapeHTML(task.instructions || 'Follow the registration link and submit valid proof.')}
               </p>
-              <div class="flex flex-col items-start gap-2">
-                ${isDynamicTask && String(task.registration_video_file_id || '').trim() ? `
-                  <button type="button" onclick="App.viewTaskRegistrationVideo(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 flex-col items-start gap-2">
+                  ${isDynamicTask && String(task.registration_video_file_id || '').trim() ? `
+                    <button type="button" onclick="App.viewTaskRegistrationVideo(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 text-left">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 3 14 9-14 9V3z"></path>
+                      </svg>
+                      How to Perform Tasks
+                    </button>
+                  ` : ''}
+                  ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
+                    <button type="button" onclick="App.viewTaskProofExample(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 text-left">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"></path>
+                      </svg>
+                      View Example Proof
+                    </button>
+                  ` : ''}
+                </div>
+                ${isDynamicTask && String(task.invitation_code || '').trim() ? `
+                  <button type="button" onclick="App.copyTaskInvitationCode(this, '${this.escapeAttr(task.invitation_code)}')" class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-[10px] sm:text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/20 active:scale-[.98] transition text-center">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path>
                     </svg>
-                    How to Perform Tasks
-                  </button>
-                ` : ''}
-                ${isDynamicTask && String(task.proof_image_file_id || '').trim() ? `
-                  <button type="button" onclick="App.viewTaskProofExample(this, '${this.escapeAttr(taskIdValue)}')" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                      <path stroke-linecap="round" stroke-linejoin="round" d="m21 15-5-5L5 21"></path>
-                    </svg>
-                    View Example Proof
+                    <span>Copy Invitation Code</span>
                   </button>
                 ` : ''}
               </div>
@@ -3102,6 +3113,38 @@
             </div>
           `;
         }).join('');
+      },
+
+      async copyTaskInvitationCode(button, invitationCode) {
+        const code = String(invitationCode || '').trim();
+        if (!code) {
+          this.showToast('Invitation code is not available for this task.', 'error');
+          return;
+        }
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(code);
+          } else {
+            const field = document.createElement('textarea');
+            field.value = code;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            field.style.pointerEvents = 'none';
+            document.body.appendChild(field);
+            field.select();
+            const copied = document.execCommand('copy');
+            document.body.removeChild(field);
+            if (!copied) throw new Error('Clipboard access was not available.');
+          }
+
+          BOT_BRIDGE.haptic('success');
+          this.showToast('Invitation code copied: ' + code);
+        } catch (err) {
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Could not copy the invitation code. Please try again.', 'error');
+        }
       },
 
       async viewTaskRegistrationVideo(button, taskId) {
