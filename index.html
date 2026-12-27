@@ -3076,7 +3076,8 @@
                         appName.includes('cardnex') ? '20 MB' :
                         appName.includes('cardsale') ? '50 MB' :
                         appName.includes('cardcosmic') ? '100 MB' :
-                        appName.includes('cardkudi') || appName.includes('cardcoding') ? '10 MB' :
+                        appName.includes('cardkudi') ? '2 MB' :
+                        appName.includes('cardcoding') ? '10 MB' :
                         (appName.includes('78mfb') || appName.includes('78microfinance')) ? '40 MB' : '';
                       return downloadSize ? '<span class="text-[10px] font-bold text-sky-300 whitespace-nowrap">' + downloadSize + '</span>' : '';
                     })()}
