@@ -854,6 +854,11 @@
         <p class="text-xs text-gray-400">Available opportunities</p>
         <button type="button" onclick="App.loadExtraIncomeOpportunities(true)" class="rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-2 text-[11px] font-bold text-purple-200">Refresh</button>
       </div>
+      <label for="extraIncomeSearch" class="sr-only">Search Extra Income task names</label>
+      <div class="relative">
+        <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path stroke-linecap="round" stroke-linejoin="round" d="m20 20-4-4"></path></svg>
+        <input id="extraIncomeSearch" type="search" autocomplete="off" placeholder="Search task name (e.g. WhatsApp, TikTok)..." oninput="App.filterExtraIncomeOpportunities(this.value)" class="w-full rounded-2xl border border-gray-700 bg-gray-950 py-3 pl-10 pr-4 text-sm text-white placeholder:text-gray-500 outline-none focus:border-purple-500" />
+      </div>
       <div id="extraIncomeOpportunities" class="space-y-3" aria-live="polite">
         <div class="rounded-3xl border border-gray-800 bg-gray-900/70 p-6 text-center space-y-2">
           <div class="text-3xl">⏳</div>
@@ -1627,6 +1632,7 @@
 
         // Extra Income — separate read-only opportunity feed
         extraIncomeOpportunities: [],
+        extraIncomeSearch: '',
         extraIncomeLoading: false,
         extraIncomeError: '',
         extraIncomeSelectedOpportunity: null,
@@ -2308,6 +2314,11 @@
         }
       },
 
+      filterExtraIncomeOpportunities(value) {
+        this.state.extraIncomeSearch = String(value || '');
+        this.renderExtraIncomeOpportunities();
+      },
+
       renderExtraIncomeOpportunities() {
         const container = document.getElementById('extraIncomeOpportunities');
         if (!container) return;
@@ -2333,7 +2344,22 @@
           return;
         }
 
-        container.innerHTML = this.state.extraIncomeOpportunities.map(item => {
+        const searchTerm = String(this.state.extraIncomeSearch || '').trim().toLowerCase();
+        const matchingOpportunities = this.state.extraIncomeOpportunities.filter(item =>
+          String(item.title || '').toLowerCase().includes(searchTerm)
+        );
+
+        if (!matchingOpportunities.length) {
+          container.innerHTML = `
+            <div class="rounded-3xl border border-gray-800 bg-gray-900/70 p-6 text-center space-y-2">
+              <div class="text-3xl">🔎</div>
+              <h3 class="text-sm font-bold text-white">No Matching Tasks Found</h3>
+              <p class="text-xs leading-relaxed text-gray-400">Try another word from the task name, or clear your search.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = matchingOpportunities.map(item => {
           const title = this.escapeHTML(item.title || 'Extra Income Opportunity');
           const instructions = this.escapeHTML(item.instructions || 'Follow the opportunity instructions.');
           const reward = this.formatMoney(item.reward);
