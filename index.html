@@ -3148,28 +3148,66 @@
           return;
         }
 
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
+        let copied = false;
+
+        // First try the modern Clipboard API. Some Telegram Android
+        // WebViews expose it but reject writeText(), so failure must
+        // continue to the legacy fallback instead of ending the action.
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
             await navigator.clipboard.writeText(code);
-          } else {
-            const field = document.createElement('textarea');
+            copied = true;
+          } catch (clipboardError) {
+            copied = false;
+          }
+        }
+
+        // Telegram WebView / older Android fallback.
+        if (!copied) {
+          let field = null;
+          const previousFocus = document.activeElement;
+
+          try {
+            field = document.createElement('textarea');
             field.value = code;
             field.setAttribute('readonly', '');
+            field.setAttribute('aria-hidden', 'true');
             field.style.position = 'fixed';
-            field.style.opacity = '0';
-            field.style.pointerEvents = 'none';
+            field.style.top = '0';
+            field.style.left = '0';
+            field.style.width = '2px';
+            field.style.height = '2px';
+            field.style.padding = '0';
+            field.style.border = '0';
+            field.style.outline = '0';
+            field.style.boxShadow = 'none';
+            field.style.background = 'transparent';
+            field.style.fontSize = '16px';
+            field.style.opacity = '0.01';
+            field.style.zIndex = '-1';
             document.body.appendChild(field);
+            field.focus();
             field.select();
-            const copied = document.execCommand('copy');
-            document.body.removeChild(field);
-            if (!copied) throw new Error('Clipboard access was not available.');
+            field.setSelectionRange(0, field.value.length);
+            copied = document.execCommand('copy') === true;
+          } catch (fallbackError) {
+            copied = false;
+          } finally {
+            if (field && field.parentNode) {
+              field.parentNode.removeChild(field);
+            }
+            if (previousFocus && typeof previousFocus.focus === 'function') {
+              try { previousFocus.focus({ preventScroll: true }); } catch (e) {}
+            }
           }
+        }
 
+        if (copied) {
           BOT_BRIDGE.haptic('success');
           this.showToast('Invitation code copied: ' + code);
-        } catch (err) {
+        } else {
           BOT_BRIDGE.haptic('error');
-          this.showToast('Could not copy the invitation code. Please try again.', 'error');
+          this.showToast('Automatic copying is unavailable on this device. Please select and copy the code manually.', 'error');
         }
       },
 
