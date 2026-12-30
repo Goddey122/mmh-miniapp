@@ -3053,20 +3053,7 @@
                   </span>
                   ${isPaused && normalizedStatus !== 'paused' ? '<span class="inline-flex ml-1 items-center px-2 py-0.5 rounded-full text-[10px] font-bold border bg-gray-800 text-gray-400 border-gray-700">Paused</span>' : ''}
                   <h3 class="text-base font-bold text-white mt-1.5">${this.escapeHTML(task.name || task.title || 'Task')}</h3>
-                  ${(() => {
-                    const appName = [task.name, task.title].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9]/g, '');
-                    const downloadSize =
-                      appName.includes('cardace') ? '42 MB' :
-                      appName.includes('tradecard') ? '36 MB' :
-                      appName.includes('cardnex') ? '18 MB' :
-                      appName.includes('cardness') ? '18 MB' :
-                      appName.includes('cardsale') ? '26 MB' :
-                      appName.includes('cardcosmic') ? '60 MB' :
-                      appName.includes('cardkudi') ? '2 MB' :
-                      appName.includes('cardcoding') ? '10 MB' :
-                      (appName.includes('78mfb') || appName.includes('78microfinance')) ? '40 MB' : '';
-                    return downloadSize ? '<span class="inline-flex mt-1 items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">' + downloadSize + '</span>' : '';
-                  })()}
+
 
                   <span class="inline-flex mt-1 text-[10px] font-semibold text-gray-400 bg-gray-800 border border-gray-700 rounded-full px-2 py-0.5">Task ID: ${this.escapeHTML(displayTaskId || "Unavailable")}</span>
                 </div>
@@ -3121,6 +3108,20 @@
                 ${(task.task_link || task.link) ? `
                   <button ${canOpenTaskLink ? `onclick="BOT_BRIDGE.openExternalLink('${this.escapeAttr(task.task_link || task.link)}')"` : 'disabled'} class="py-2.5 px-3 rounded-2xl ${canOpenTaskLink ? 'bg-gray-800 hover:bg-gray-700 text-white active:scale-95' : 'bg-gray-800/50 text-gray-500 cursor-not-allowed'} font-semibold text-xs flex items-center justify-center gap-1.5 transition">
                     <span>Open Link</span>
+                    ${(() => {
+                      const appName = String(task.name || task.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                      const downloadSize =
+                        appName.includes('cardace') ? '42 MB' :
+                        appName.includes('tradecard') ? '36 MB' :
+                        appName.includes('cardnex') ? '18 MB' :
+                        appName.includes('cardness') ? '18 MB' :
+                        appName.includes('cardsale') ? '26 MB' :
+                        appName.includes('cardcosmic') ? '60 MB' :
+                        appName.includes('cardkudi') ? '2 MB' :
+                        appName.includes('cardcoding') ? '10 MB' :
+                        (appName.includes('78mfb') || appName.includes('78microfinance')) ? '40 MB' : '';
+                      return downloadSize ? '<span class="text-[10px] font-bold text-sky-300 whitespace-nowrap">' + downloadSize + '</span>' : '';
+                    })()}
 
                     <svg class="w-3.5 h-3.5 ${canOpenTaskLink ? 'text-emerald-400' : 'text-gray-500'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
