@@ -3498,12 +3498,8 @@
           const normalizedReference = reference.replace(/^(TASK|REF)-/i, '').trim();
           if ([
             '5302203230-1',
-            '9034823853-2',
-            '9034823853-1',
             '7965620283-4',
             '7965620283-12',
-            '8928432034-3',
-            '8928432034-1'
           ].includes(normalizedReference)) status = 'Approved';
           if (normalizedReference === '5302203230-6') status = 'Refunded';
 
@@ -3651,13 +3647,9 @@
         const reference = record.reference || record.ref || record.request_reference || record.request_id || '';
         const normalizedReference = String(reference).replace(/^(TASK|REF)-/i, '').trim();
         const forcedApprovedRequests = new Set([
-          '9034823853-2',
-          '9034823853-1',
           '7965620283-4',
           '7965620283-12',
           '5302203230-1',
-          '8928432034-3',
-          '8928432034-1'
         ]);
         const status = forcedApprovedRequests.has(normalizedReference)
           ? 'Approved'
