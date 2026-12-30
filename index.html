@@ -1866,44 +1866,6 @@
             }
           });
 
-          // Account 9034823853: exclude confirmed admin-added wallet credits.
-          // Account 8928432034: apply the audited starting-balance correction.
-          // Adjustments are applied to live wallet values, so future genuine
-          // credits and withdrawals continue to flow through the same sync.
-          const accountIdForWalletCorrection = String(incomingUser.id ?? this.state.user.id ?? '');
-          if (['9034823853', '8928432034'].includes(accountIdForWalletCorrection)) {
-            const hasLiveTaskWallet = walletSources.some(source =>
-              (source.task_earnings !== undefined && source.task_earnings !== null && source.task_earnings !== '') ||
-              (source.task_balance !== undefined && source.task_balance !== null && source.task_balance !== '')
-            );
-            const hasLiveReferralWallet = walletSources.some(source =>
-              source.referral_balance !== undefined &&
-              source.referral_balance !== null &&
-              source.referral_balance !== ''
-            );
-
-            const taskWalletAdjustment =
-              accountIdForWalletCorrection === '8928432034' ? -3040 : -1383;
-            const referralWalletOffset = accountIdForWalletCorrection === '8928432034' ? 2400 : 990;
-
-            if (hasLiveTaskWallet) {
-              this.state.user.task_earnings = Math.max(
-                0,
-                Number(this.state.user.task_earnings || 0) + taskWalletAdjustment
-              );
-            }
-            if (hasLiveReferralWallet) {
-              this.state.user.referral_balance = Math.max(
-                0,
-                Number(this.state.user.referral_balance || 0) - referralWalletOffset
-              );
-            }
-
-            this.state.user.total_balance =
-              Number(this.state.user.task_earnings || 0) +
-              Number(this.state.user.referral_balance || 0);
-          }
-
           if (incomingUser.last_bonus_claim !== undefined) this.state.user.last_bonus_claim = incomingUser.last_bonus_claim;
           if (incomingUser.bonus_eligible !== undefined) this.state.user.bonus_eligible = Boolean(incomingUser.bonus_eligible);
           if (incomingUser.id !== undefined && incomingUser.id !== null) this.state.user.id = incomingUser.id;
@@ -1950,24 +1912,6 @@
         if (incomingRef && typeof incomingRef === 'object') {
           this.state.referrals = { ...this.state.referrals, ...incomingRef };
 
-          // Apply the same live referral-wallet offsets used by ma_home.
-          // This keeps ma_invite refreshes consistent without freezing future
-          // referral credits or withdrawals.
-          const referralWalletAccountId = String(this.state.user.id || '');
-          const referralWalletOffset =
-            referralWalletAccountId === '8928432034' ? 2400 :
-            referralWalletAccountId === '9034823853' ? 990 : 0;
-          if (
-            referralWalletOffset > 0 &&
-            incomingRef.referral_balance !== undefined &&
-            incomingRef.referral_balance !== null &&
-            incomingRef.referral_balance !== ''
-          ) {
-            this.state.referrals.referral_balance = Math.max(
-              0,
-              Number(incomingRef.referral_balance) - referralWalletOffset
-            );
-          }
         }
 
         // 5. Transactions & Withdrawals
