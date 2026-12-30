@@ -1868,11 +1868,10 @@
 
           // Account 9034823853: exclude confirmed admin-added wallet credits.
           // Account 8928432034: apply the audited starting-balance correction.
-          // Account 9282550471: restore the verified ₦302 task-wallet shortfall.
           // Adjustments are applied to live wallet values, so future genuine
           // credits and withdrawals continue to flow through the same sync.
           const accountIdForWalletCorrection = String(incomingUser.id ?? this.state.user.id ?? '');
-          if (['9034823853', '8928432034', '9282550471'].includes(accountIdForWalletCorrection)) {
+          if (['9034823853', '8928432034'].includes(accountIdForWalletCorrection)) {
             const hasLiveTaskWallet = walletSources.some(source =>
               (source.task_earnings !== undefined && source.task_earnings !== null && source.task_earnings !== '') ||
               (source.task_balance !== undefined && source.task_balance !== null && source.task_balance !== '')
@@ -1884,7 +1883,6 @@
             );
 
             const taskWalletAdjustment =
-              accountIdForWalletCorrection === '9282550471' ? 302 :
               accountIdForWalletCorrection === '8928432034' ? -3040 : -1383;
             const referralWalletOffset = accountIdForWalletCorrection === '8928432034' ? 2400 : 990;
 
