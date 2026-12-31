@@ -2569,6 +2569,56 @@
         return `₦${formatted}`;
       },
 
+      async showDynamicTaskNotice() {
+        // Show the mandatory task guidance once per Mini App session,
+        // only after the existing verified navigation-ad gate succeeds.
+        try {
+          if (sessionStorage.getItem('mmh_dynamic_task_notice_seen') === '1') return;
+        } catch (storageError) {}
+
+        return new Promise(resolve => {
+          const overlay = document.createElement('div');
+          overlay.id = 'mmhDynamicTaskNotice';
+          overlay.className = 'fixed inset-0 z-[100002] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm';
+          overlay.setAttribute('role', 'dialog');
+          overlay.setAttribute('aria-modal', 'true');
+          overlay.setAttribute('aria-labelledby', 'mmhDynamicTaskNoticeTitle');
+
+          const card = document.createElement('div');
+          card.className = 'w-full max-w-md rounded-2xl border border-amber-500/40 bg-gray-900 p-4 text-white shadow-2xl';
+          card.innerHTML = `
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-amber-400 text-xl" aria-hidden="true">⚠️</span>
+              <h2 id="mmhDynamicTaskNoticeTitle" class="text-sm font-extrabold tracking-wide">IMPORTANT TASK NOTICE</h2>
+              <span class="ml-auto rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[9px] font-extrabold text-amber-300">PLEASE READ</span>
+            </div>
+            <h3 class="text-base font-extrabold mb-2">Before You Start Any Task!</h3>
+            <p class="text-xs leading-relaxed text-gray-300 mb-3">Please click the <strong class="text-emerald-300">HOW TO PERFORM TASK</strong> button and carefully watch the tutorial video provided for each task before attempting to complete it.</p>
+            <p class="text-xs font-extrabold tracking-wide text-amber-300 mb-2">READ THE TASK INSTRUCTIONS CAREFULLY!</p>
+            <p class="text-xs leading-relaxed text-gray-300 mb-3">Every task has its own requirements. Failure to follow the correct instructions may result in mistakes, rejected submissions, or loss of your opportunity to earn.</p>
+            <p class="text-xs leading-relaxed font-semibold text-white mb-3">Do not rush! Watch the tutorial, read the instructions, understand the requirements, and follow every step correctly before submitting your proof.</p>
+            <div class="border-t border-gray-700 pt-3 flex items-center gap-2">
+              <span class="text-emerald-400" aria-hidden="true">▶</span>
+              <span class="text-[11px] font-bold text-gray-200">Watch. Read. Understand. Complete correctly. Earn.</span>
+            </div>
+            <div class="flex justify-end mt-4">
+              <button type="button" id="mmhDynamicTaskNoticeContinue" class="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-extrabold text-gray-950 shadow-lg active:scale-95 transition">Continue →</button>
+            </div>
+          `;
+
+          overlay.appendChild(card);
+          document.body.appendChild(overlay);
+
+          const continueButton = card.querySelector('#mmhDynamicTaskNoticeContinue');
+          continueButton.addEventListener('click', () => {
+            try { sessionStorage.setItem('mmh_dynamic_task_notice_seen', '1'); } catch (storageError) {}
+            BOT_BRIDGE.haptic('light');
+            overlay.remove();
+            resolve();
+          }, { once: true });
+        });
+      },
+
       async navigate(screenName) {
         const gatedScreens = ['tasks', 'referrals', 'leaderboard', 'about', 'withdraw', 'history', 'extra-income'];
 
@@ -2584,6 +2634,10 @@
           } finally {
             this.state.navigationAdGatePending = false;
           }
+        }
+
+        if (screenName === 'tasks') {
+          await this.showDynamicTaskNotice();
         }
 
         BOT_BRIDGE.haptic('light');
