@@ -316,6 +316,11 @@
           </span>
         </div>
 
+        <div class="flex items-center justify-between gap-2 mt-2 mb-1 rounded-xl bg-black/25 border border-white/10 px-3 py-2">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Your User ID</span>
+          <span id="homeUserId" class="text-xs font-mono font-bold text-white selectable">Loading...</span>
+        </div>
+
         <div class="flex items-baseline gap-1.5 my-2">
           <span id="homeTotalBalance" class="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-white">
             —
@@ -787,6 +792,8 @@
           <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Invited People</h3>
           <span id="referralsListCount" class="text-[10px] text-gray-500">0 people</span>
         </div>
+        <label for="referralIdSearch" class="sr-only">Search invited users by Telegram user ID</label>
+        <input id="referralIdSearch" type="search" inputmode="numeric" autocomplete="off" placeholder="Search by Telegram user ID..." oninput="App.filterReferralsById(this.value)" class="w-full rounded-xl border border-gray-700 bg-gray-950 py-2.5 px-3 text-xs text-white placeholder:text-gray-500 outline-none focus:border-emerald-500" />
         <div id="referralsList" class="space-y-2">
           <div class="text-xs text-gray-500 text-center py-4">Your invited users will appear here.</div>
         </div>
@@ -1633,6 +1640,7 @@
         // Extra Income — separate read-only opportunity feed
         extraIncomeOpportunities: [],
         extraIncomeSearch: '',
+        referralSearch: '',
         extraIncomeLoading: false,
         extraIncomeError: '',
         extraIncomeSelectedOpportunity: null,
@@ -2856,6 +2864,8 @@
         document.getElementById('homeTaskEarnings').textContent = this.formatMoney(displayedTaskEarnings);
         document.getElementById('homeReferralEarnings').textContent = this.formatMoney(displayedReferralEarnings);
         document.getElementById('homeLifetimeBadge').textContent = `Lifetime: ${this.formatMoney(displayedLifetimeEarnings)}`;
+        const homeUserId = document.getElementById('homeUserId');
+        if (homeUserId) homeUserId.textContent = this.state.user.id ? String(this.state.user.id) : 'Unavailable';
 
         const activeTasksCount = tasks.filter(t => (t.status || 'Active').toLowerCase() === 'active').length;
         document.getElementById('homeAvailableTasksCount').textContent = activeTasksCount;
@@ -4146,6 +4156,12 @@
         }
       },
 
+      // Filter the invited-user list by Telegram user ID.
+      filterReferralsById(value) {
+        this.state.referralSearch = String(value || '').replace(/[^0-9]/g, '');
+        this.renderReferrals();
+      },
+
       // 4. Render Referrals Screen
       renderReferrals() {
         const { referrals, user, settings } = this.state;
@@ -4160,14 +4176,20 @@
         document.getElementById('refSuccessfulCount').textContent = referrals.successful_referrals ?? 0;
 
         const invitedUsers = Array.isArray(referrals.invited_users) ? referrals.invited_users : [];
+        const searchTerm = String(this.state.referralSearch || '').trim();
+        const matchingInvitedUsers = searchTerm
+          ? invitedUsers.filter(person => String(person.user_id || '').includes(searchTerm))
+          : invitedUsers;
         const listCount = document.getElementById('referralsListCount');
         const listEl = document.getElementById('referralsList');
-        if (listCount) listCount.textContent = invitedUsers.length + ' people';
+        if (listCount) listCount.textContent = searchTerm
+          ? matchingInvitedUsers.length + ' of ' + invitedUsers.length + ' people'
+          : invitedUsers.length + ' people';
         if (listEl) {
           if (!invitedUsers.length) {
             listEl.innerHTML = '<div class="text-xs text-gray-500 text-center py-4">No invited users yet. Share your referral link to get started.</div>';
           } else {
-            listEl.innerHTML = invitedUsers.map(person => {
+            listEl.innerHTML = matchingInvitedUsers.length ? matchingInvitedUsers.map(person => {
               const displayName = this.escapeHTML(String(person.username || 'user').replace(/^@+/, '') || 'user');
               const accountId = this.escapeHTML(String(person.user_id || ''));
               const status = this.escapeHTML(String(person.status || 'Pending'));
@@ -4178,7 +4200,7 @@
                 '<div class="w-10 h-10 rounded-full bg-blue-500/15 text-blue-300 flex items-center justify-center shrink-0"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 21a8 8 0 00-16 0m8-10a4 4 0 100-8 4 4 0 000 8z"/></svg></div>' +
                 '<div class="min-w-0 flex-1"><div class="text-sm font-bold text-white truncate">' + displayName + '</div><div class="text-[10px] text-gray-500 mt-0.5">ID: ' + accountId + '</div><div class="text-[10px] text-gray-400 mt-1">' + progress + '</div></div>' +
                 '<span class="text-[10px] font-bold rounded-full px-2 py-1 whitespace-nowrap ' + statusClass + '">' + status + '</span></div>';
-            }).join('');
+            }).join('') : '<div class="text-xs text-gray-500 text-center py-4">No invited users match that ID.</div>';
           }
         }
 
