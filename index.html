@@ -2965,16 +2965,17 @@
 
         // Keep CardNex first and CardSale second; preserve the existing
         // relative order of every other Dynamic Task.
-        const getTaskPlacementPriority = task => {
-          const name = String(task.name || task.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (name.includes('cardnex') || name.includes('cardness')) return 0;
-          if (name.includes('cardsale')) return 1;
-          return 2;
+        const getTaskDisplayOrder = task => {
+          const id = String(task.id ?? task.task_id ?? '');
+          // CardSale keeps its real backend ID, but is displayed/ordered as Task 2.
+          if (id === 'TASK_5302203230_13653') return 2;
+          const match = id.match(/^TASK_(\\d+)$/);
+          return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
         };
         const orderedTasks = filtered
           .map((task, index) => ({ task, index }))
           .sort((a, b) =>
-            getTaskPlacementPriority(a.task) - getTaskPlacementPriority(b.task) ||
+            getTaskDisplayOrder(a.task) - getTaskDisplayOrder(b.task) ||
             a.index - b.index
           )
           .map(item => item.task);
@@ -2986,9 +2987,11 @@
           const isPaused = taskStatus === 'paused' || normalizedStatus === 'paused';
           const statusStyles = this.getTaskStatusBadge(status);
           const taskIdValue = String(task.id ?? task.task_id ?? '');
-          // Always display the exact unique ID supplied by the Dynamic Tasks feed.
-          // Do not replace IDs based on task names or hard-coded display mappings.
-          const displayTaskId = taskIdValue;
+          // CardSale displays as Task 2, while its real backend ID remains unchanged
+          // for proof submission and approval routing.
+          const displayTaskId = taskIdValue === 'TASK_5302203230_13653'
+            ? 'TASK_00002'
+            : taskIdValue;
           const isDynamicTask = task.dynamic_task === true ||
             task.task_type === 'dynamic' ||
             taskIdValue.startsWith('TASK_');
