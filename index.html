@@ -1687,7 +1687,7 @@
           this.state.user.id = tgUser.id;
           this.state.user.name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') || tgUser.username || `ID: ${tgUser.id}`;
           this.state.user.username = tgUser.username || '';
-          document.getElementById('headerUserLabel').textContent = tgUser.username ? `@${tgUser.username}` : `${this.state.user.name}`;
+          document.getElementById('headerUserLabel').textContent = tgUser.username ? tgUser.username.replace(/^@+/, '') : `${this.state.user.name}`;
           this.state.referrals.referral_link = `https://t.me/${API_CONFIG.BOT_USERNAME}?start=${tgUser.id}`;
         }
 
