@@ -318,7 +318,15 @@
 
         <div class="flex items-center justify-between gap-2 mt-2 mb-1 rounded-xl bg-black/25 border border-white/10 px-3 py-2">
           <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Your User ID</span>
-          <span id="homeUserId" class="text-xs font-mono font-bold text-white selectable">Loading...</span>
+          <div class="flex items-center gap-1.5">
+            <span id="homeUserId" class="text-xs font-mono font-bold text-white selectable">Loading...</span>
+            <button type="button" onclick="App.copyHomeUserId()" aria-label="Copy Telegram user ID" title="Copy user ID" class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-white/10 border border-white/10 text-gray-300 hover:text-emerald-400 active:scale-90 transition" style="touch-action:manipulation">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div class="flex items-baseline gap-1.5 my-2">
@@ -4209,6 +4217,55 @@
 
         document.getElementById('referralRuleText').textContent =
           'Referral commissions are credited automatically when your invited friend completes the qualification requirements. More details are in Help.';
+      },
+
+      async copyHomeUserId() {
+        const idElement = document.getElementById('homeUserId');
+        const userId = String(idElement?.textContent || '').trim();
+
+        if (!userId || userId === 'Loading...' || userId === 'Unavailable') {
+          this.showToast('User ID is not available yet.', 'error');
+          return;
+        }
+
+        BOT_BRIDGE.haptic('light');
+        let copied = false;
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(userId);
+            copied = true;
+          } catch (e) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          let field = null;
+          try {
+            field = document.createElement('textarea');
+            field.value = userId;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.left = '-9999px';
+            field.style.top = '0';
+            document.body.appendChild(field);
+            field.select();
+            copied = document.execCommand('copy');
+          } catch (e) {
+            copied = false;
+          } finally {
+            if (field && field.parentNode) field.parentNode.removeChild(field);
+          }
+        }
+
+        if (copied) {
+          BOT_BRIDGE.haptic('success');
+          this.showToast('User ID copied!');
+        } else {
+          BOT_BRIDGE.haptic('error');
+          this.showToast('Could not copy user ID. Please try again.', 'error');
+        }
       },
 
       async copyReferralLink() {
