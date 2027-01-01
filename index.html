@@ -2986,16 +2986,9 @@
           const isPaused = taskStatus === 'paused' || normalizedStatus === 'paused';
           const statusStyles = this.getTaskStatusBadge(status);
           const taskIdValue = String(task.id ?? task.task_id ?? '');
-          // Keep the visible numbering aligned with the requested order.
-          // These are display labels only; backend task IDs remain unchanged.
-          const taskDisplayName = String(task.name || task.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const displayTaskId = String(
-            taskDisplayName.includes('cardnex') || taskDisplayName.includes('cardness')
-              ? 'TASK_00001'
-              : taskIdValue === 'TASK_5302203230_13653'
-                ? 'TASK_00002'
-                : taskIdValue
-          );
+          // Always display the exact unique ID supplied by the Dynamic Tasks feed.
+          // Do not replace IDs based on task names or hard-coded display mappings.
+          const displayTaskId = taskIdValue;
           const isDynamicTask = task.dynamic_task === true ||
             task.task_type === 'dynamic' ||
             taskIdValue.startsWith('TASK_');
