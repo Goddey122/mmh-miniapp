@@ -375,7 +375,7 @@
             </svg>
             <span class="whitespace-nowrap">Earn Now</span>
           </button>
-          <button type="button" onclick="App.showToast('Wallet funding setup is the next step.')" aria-label="Fund Wallet" class="min-w-0 whitespace-nowrap py-3 px-1 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold text-[9px] sm:text-[10px] flex items-center justify-center gap-1 border border-amber-400/40 shadow-lg shadow-amber-500/10 active:scale-[0.98] transition">
+          <button type="button" onclick="App.navigate('fund-wallet')" aria-label="Fund Wallet" class="min-w-0 whitespace-nowrap py-3 px-1 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold text-[9px] sm:text-[10px] flex items-center justify-center gap-1 border border-amber-400/40 shadow-lg shadow-amber-500/10 active:scale-[0.98] transition">
             <svg class="w-3 h-3 shrink-0 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
             </svg>
@@ -654,6 +654,67 @@
           <!-- Populated dynamically -->
         </div>
       </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SCREEN: FUND WALLET                                                  -->
+    <!-- =================================================================== -->
+    <section id="screen-fund-wallet" class="screen-view space-y-4">
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="App.navigate('home')" aria-label="Back to Home" class="w-9 h-9 rounded-xl bg-gray-800 border border-gray-700 text-gray-200 flex items-center justify-center active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div>
+          <h2 class="text-lg font-bold text-white">Fund Wallet</h2>
+          <p class="text-xs text-gray-400">Make a bank transfer and submit your payment proof</p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/15 to-gray-900 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-amber-300">MAKE MONEY HUB Deposit Account</h3>
+          <span class="text-[10px] font-bold rounded-full bg-amber-500/15 border border-amber-400/20 px-2 py-1 text-amber-200">OPAY</span>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-gray-400">Account Number</p>
+          <p class="text-2xl font-extrabold font-mono tracking-wide text-white selectable">611 053 8485</p>
+        </div>
+        <div>
+          <p class="text-[10px] uppercase tracking-wider text-gray-400">Account Name</p>
+          <p class="text-sm font-bold text-white">GODDEY CHINONSO MGBOJI</p>
+        </div>
+        <p class="text-xs leading-relaxed text-amber-100/80">Transfer to this account, then complete the form below and upload your payment receipt. Your wallet will only be credited after your deposit is reviewed and approved.</p>
+      </div>
+
+      <form id="fundWalletProofForm" class="rounded-3xl border border-gray-800 bg-gray-900/70 p-4 space-y-4" onsubmit="event.preventDefault(); App.showToast('Deposit submission will be enabled after the funding review group is connected.');">
+        <div>
+          <h3 class="text-sm font-bold text-white">Submit Deposit Proof</h3>
+          <p class="text-xs text-gray-400 mt-1">Enter the details exactly as shown on your bank transfer.</p>
+        </div>
+        <div>
+          <label for="fundWalletSenderName" class="block text-xs font-semibold text-gray-300 mb-1.5">Sender Name</label>
+          <input id="fundWalletSenderName" name="sender_name" type="text" autocomplete="name" required placeholder="Name on the sending bank account" class="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-3 text-sm text-white placeholder:text-gray-500 outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label for="fundWalletUserId" class="block text-xs font-semibold text-gray-300 mb-1.5">User ID</label>
+          <input id="fundWalletUserId" name="user_id" type="text" inputmode="numeric" required placeholder="Your Telegram user ID" class="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-3 text-sm text-white placeholder:text-gray-500 outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label for="fundWalletAmount" class="block text-xs font-semibold text-gray-300 mb-1.5">Amount Deposited (₦)</label>
+          <input id="fundWalletAmount" name="amount" type="number" min="1" step="1" required placeholder="Enter amount transferred" class="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-3 text-sm text-white placeholder:text-gray-500 outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label for="fundWalletReceipt" class="block text-xs font-semibold text-gray-300 mb-1.5">Payment Screenshot</label>
+          <label for="fundWalletReceipt" class="file-dropzone flex flex-col items-center justify-center gap-2 rounded-2xl p-5 text-center cursor-pointer">
+            <span class="text-2xl">📷</span>
+            <span class="text-xs font-bold text-emerald-300">Choose payment screenshot</span>
+            <span class="text-[10px] text-gray-500">Upload a clear image of the successful transfer receipt</span>
+          </label>
+          <input id="fundWalletReceipt" name="receipt" type="file" accept="image/*" required class="sr-only" />
+        </div>
+        <button type="submit" class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-3.5 text-sm font-extrabold text-gray-950 active:scale-[.98] transition">SUBMIT DEPOSIT PROOF</button>
+        <p class="text-[10px] leading-relaxed text-gray-500">Do not submit a false or altered receipt. Deposits are subject to administrator verification against the receiving account before approval.</p>
+      </form>
     </section>
 
     <!-- =================================================================== -->
