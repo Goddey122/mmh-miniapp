@@ -5324,11 +5324,12 @@
         this.state.airtimeDataVariations = rows.map(item => ({
           code: String(item.variation_code || item.variationCode || item.code || ''),
           name: String(item.name || item.variation_name || item.description || item.variation_code || 'Data bundle'),
-          amount: Number(item.variation_amount ?? item.amount ?? item.price ?? 0)
+          amount: Number(item.variation_amount ?? item.amount ?? item.price ?? 0),
+          validity: String(item.validity ?? item.duration ?? item.validityPeriod ?? item.validity_period ?? item.planValidity ?? item.plan_validity ?? item.expiry ?? item.expiration ?? '').trim()
         })).filter(item => item.code && Number.isFinite(item.amount) && item.amount > 0);
         if (!this.state.airtimeDataVariations.length) throw new Error('TopupWizard returned no valid bundle prices.');
         select.innerHTML = '<option value="">Choose a data bundle</option>' + this.state.airtimeDataVariations.map(item =>
-          '<option value="' + this.escapeAttr(item.code) + '">' + this.escapeHTML(item.name) + ' — ' + this.escapeHTML(this.formatMoney(item.amount)) + '</option>'
+          '<option value="' + this.escapeAttr(item.code) + '">' + this.escapeHTML(item.name) + ' — ' + this.escapeHTML(this.formatMoney(item.amount)) + (item.validity ? ' — ' + this.escapeHTML(item.validity) : '') + '</option>'
         ).join('');
         select.disabled = false;
         select.classList.remove('text-gray-400');
