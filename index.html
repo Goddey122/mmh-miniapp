@@ -1489,7 +1489,7 @@
         };
 
         // Keep established MMH commands on the original live Worker.
-        // Route VTpass Airtime/Data and Dynamic Task registration-video delivery through isolated V2.
+        // Route TopupWizard Airtime/Data and Dynamic Task registration-video delivery through isolated V2.
         const v2Commands = [
           'ma_data_variations',
           'ma_airtime_purchase',
@@ -5243,7 +5243,7 @@
     };
 
     // ================================================================
-    // VTpass Airtime/Data Mini App integration
+    // TopupWizard Airtime/Data Mini App integration
     // ================================================================
     Object.assign(API_CONFIG.COMMANDS, {
       DATA_VARIATIONS: 'ma_data_variations',
@@ -5419,7 +5419,7 @@
           this.state.airtimePendingRequestId = requestId;
           try { localStorage.setItem('mmh_airtime_pending_request', requestId); } catch (e) {}
           document.getElementById('airtimeCheckStatusBtn')?.classList.remove('hidden');
-          if (notice) notice.textContent = 'Purchase is processing. Your debit remains reserved until VTpass confirms the result. Do not submit again.';
+          if (notice) notice.textContent = 'Purchase is processing. Your debit remains reserved until TopupWizard confirms the result. Do not submit again.';
           this.showToast('Purchase is processing. Do not retry yet.', 'warning');
         } else throw new Error('No final status or request reference was returned. Contact support before retrying.');
       } catch (error) {
@@ -5482,7 +5482,7 @@
           if (notice) notice.textContent =
             result.message ||
             'Still processing. Balance remains reserved. Check again later; do not submit another purchase.';
-          this.showToast(result.message || 'VTpass has not returned a final status yet.', 'warning');
+          this.showToast(result.message || 'TopupWizard has not returned a final status yet.', 'warning');
         }
       } catch (error) {
         const errorMessage = String(error?.message || 'Please try again.');
@@ -5699,7 +5699,7 @@
         if (!/^[0-9]{12}[A-Za-z0-9]+$/.test(requestId)) return false;
         const description = [tx.type, tx.transaction, tx.source, tx.category, tx.action, tx.description, tx.purchase_type, tx.service_id, tx.network]
           .filter(Boolean).join(' ').toLowerCase();
-        const isAirtime = /airtime|vtpass|mobile top.?up/.test(description);
+        const isAirtime = /airtime|topupwizard|mobile top.?up/.test(description);
         const status = String(tx.status || tx.state || tx.transaction_status || '').toLowerCase();
         const pending = /^(pending|processing|reserved|pending_review|reservation_uncertain|review|uncertain)$/.test(status);
         return isAirtime && pending && !isFinalAirtimeStatus(status);
