@@ -5337,10 +5337,11 @@
         };
         this.state.airtimeDataVariations = rows.map(item => {
           const name = String(item.name || item.variation_name || item.description || item.variation_code || 'Data bundle');
-          const match = name.match(/^\\s*(\\d+(?:\\.\\d+)?\\s*(?:mb|gb))(?:\\s*\\(([^)]+)\\))?/i);
-          const bundle = match ? match[1].replace(/\\s+/g, '').toLowerCase() + (match[2] ? '(' + match[2].toLowerCase() + ')' : '') : '';
           const typeMatch = name.match(/\\b(sme|cg|direct)\\b/i);
           const planType = (typeMatch ? typeMatch[1] : item.data_type || item.dataType || '').toLowerCase();
+          const baseName = name.replace(/\\s*\\((sme|cg|direct)\\)\\s*$/i, '');
+          const match = baseName.match(/^\\s*(\\d+(?:\\.\\d+)?\\s*(?:mb|gb))(?:\\s*\\(([^)]+)\\))?/i);
+          const bundle = match ? match[1].replace(/\\s+/g, '').toLowerCase() + (match[2] ? '(' + match[2].toLowerCase() + ')' : '') : '';
           return {
             code: String(item.variation_code || item.variationCode || item.code || ''),
             name,
