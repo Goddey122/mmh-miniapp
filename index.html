@@ -5272,7 +5272,12 @@
     };
 
     App.getAirtimeVariations = function(data) {
-      return [data?.content?.varations, data?.content?.variations, data?.varations, data?.variations, data?.data?.content?.varations, data?.data?.content?.variations].find(Array.isArray) || [];
+      return [
+        data?.variations, data?.varations,
+        data?.content?.variations, data?.content?.varations,
+        data?.data?.variations, data?.data?.varations,
+        data?.data?.content?.variations, data?.data?.content?.varations
+      ].find(Array.isArray) || [];
     };
 
     App.onAirtimeNetworkChange = function() {
