@@ -727,7 +727,7 @@
 
         <div id="dataBundleGroup" class="hidden">
           <label for="airtimeDataBundleInput" class="block text-xs font-semibold text-gray-300 mb-1.5">Data Bundle</label>
-          <select id="airtimeDataBundleInput" disabled onchange="App.updateAirtimePurchaseButton()" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-400"><option value="">Select a network first</option></select><p id="airtimeDataBundleHint" class="text-[11px] text-gray-500 mt-1.5">Available plans and prices are loaded directly from VTpass.</p>
+          <select id="airtimeDataBundleInput" disabled onchange="App.updateAirtimePurchaseButton()" class="w-full bg-gray-950 border border-gray-800 rounded-2xl px-4 py-3 text-sm text-gray-400"><option value="">Select a network first</option></select><p id="airtimeDataBundleHint" class="text-[11px] text-gray-500 mt-1.5">Available data plans and prices are loaded securely from TopupWizard.</p>
         </div>
 
         <div>
@@ -5312,7 +5312,7 @@
       this.state.airtimeDataLoading = true;
       select.disabled = true;
       select.innerHTML = '<option value="">Loading available bundles…</option>';
-      if (hint) hint.textContent = 'Connecting securely to VTpass…';
+      if (hint) hint.textContent = 'Connecting securely to TopupWizard…';
       this.updateAirtimePurchaseButton();
       try {
         const serviceID = network === '9mobile' ? 'etisalat-data' : network + '-data';
@@ -5326,7 +5326,7 @@
           name: String(item.name || item.variation_name || item.description || item.variation_code || 'Data bundle'),
           amount: Number(item.variation_amount ?? item.amount ?? item.price ?? 0)
         })).filter(item => item.code && Number.isFinite(item.amount) && item.amount > 0);
-        if (!this.state.airtimeDataVariations.length) throw new Error('VTpass returned no valid bundle prices.');
+        if (!this.state.airtimeDataVariations.length) throw new Error('TopupWizard returned no valid bundle prices.');
         select.innerHTML = '<option value="">Choose a data bundle</option>' + this.state.airtimeDataVariations.map(item =>
           '<option value="' + this.escapeAttr(item.code) + '">' + this.escapeHTML(item.name) + ' — ' + this.escapeHTML(this.formatMoney(item.amount)) + '</option>'
         ).join('');
@@ -5335,7 +5335,7 @@
         select.classList.add('text-white');
         if (hint) hint.textContent = this.state.airtimeDataVariations.length + ' available bundles. Select one to continue.';
       } catch (error) {
-        console.error('VTpass data bundle loading failed:', error);
+        console.error('TopupWizard data bundle loading failed:', error);
         select.innerHTML = '<option value="">Unable to load bundles — change network to retry</option>';
         if (hint) hint.textContent = error?.message || 'Unable to load bundles. Please try again.';
         this.showToast('Data bundles could not load: ' + (error?.message || 'Please try again.'), 'error');
