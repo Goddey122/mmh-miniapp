@@ -5321,12 +5321,33 @@
         if (!data || data.ok === false) throw new Error(data?.error || 'Could not load data bundles.');
         const rows = this.getAirtimeVariations(data);
         if (!rows.length) throw new Error(data?.error || 'No bundles were returned for this network.');
-        this.state.airtimeDataVariations = rows.map(item => ({
-          code: String(item.variation_code || item.variationCode || item.code || ''),
-          name: String(item.name || item.variation_name || item.description || item.variation_code || 'Data bundle'),
-          amount: Number(item.variation_amount ?? item.amount ?? item.price ?? 0),
-          validity: String(item.validity ?? item.duration ?? item.validityPeriod ?? item.validity_period ?? item.planValidity ?? item.plan_validity ?? item.expiry ?? item.expiration ?? '').trim()
-        })).filter(item => item.code && Number.isFinite(item.amount) && item.amount > 0);
+        const publishedValidity = {
+          'mtn|sme|500mb':'30 Days','mtn|sme|1gb':'30 Days','mtn|sme|2gb':'30 Days','mtn|sme|3gb':'30 Days','mtn|sme|5gb':'30 Days','mtn|sme|10gb':'30 Days',
+          'mtn|cg|500mb':'30 Days','mtn|cg|1gb':'30 Days','mtn|cg|2gb':'30 Days','mtn|cg|3gb':'30 Days','mtn|cg|5gb':'30 Days','mtn|cg|10gb':'30 Days','mtn|cg|50mb':'30 Days','mtn|cg|150mb':'30 Days','mtn|cg|250mb':'30 Days',
+          'mtn|direct|1gb':'1 Day','mtn|direct|3.2gb':'2 Days','mtn|direct|7gb':'7 Days','mtn|direct|500mb':'30 Days','mtn|direct|2gb':'30 Days','mtn|direct|3gb':'30 Days',
+          'glo|direct|1.35gb':'14 Days','glo|direct|2.9gb':'30 Days','glo|direct|4.1gb':'30 Days','glo|direct|5.8gb':'30 Days','glo|direct|7.7gb':'30 Days','glo|direct|10gb':'30 Days','glo|direct|13.25gb':'30 Days','glo|direct|18.25gb':'30 Days','glo|direct|29.5gb':'30 Days','glo|direct|50gb':'30 Days','glo|direct|93gb':'30 Days','glo|direct|119gb':'30 Days','glo|direct|138gb':'30 Days',
+          'glo|cg|200mb':'14 Days','glo|cg|500mb':'30 Days','glo|cg|1gb':'30 Days','glo|cg|2gb':'30 Days','glo|cg|3gb':'30 Days','glo|cg|5gb':'30 Days','glo|cg|10gb':'30 Days',
+          'glo|direct|1gb(awoof)':'1 Day','glo|direct|2gb(awoof)':'1 Day','glo|direct|3.5gb(awoof)':'2 Days','glo|direct|15gb(awoof)':'7 Days',
+          'airtel|cg|100mb':'7 Days','airtel|cg|300mb':'7 Days','airtel|cg|500mb':'30 Days','airtel|cg|1gb':'7 Days','airtel|cg|2gb':'30 Days','airtel|cg|4gb':'30 Days','airtel|cg|10gb':'7 Days',
+          'airtel|direct|750mb':'14 Days','airtel|direct|1.5gb':'30 Days','airtel|direct|2gb':'30 Days','airtel|direct|3gb':'30 Days','airtel|direct|4.5gb':'30 Days','airtel|direct|6gb':'30 Days','airtel|direct|10gb':'30 Days','airtel|direct|11gb':'30 Days','airtel|direct|20gb':'30 Days','airtel|direct|40gb':'30 Days','airtel|direct|75gb':'30 Days',
+          'airtel|sme|100mb':'1 Day','airtel|sme|300mb':'2 Days','airtel|sme|1gb':'3 Days','airtel|sme|2gb':'2 Days','airtel|sme|3gb':'7 Days','airtel|sme|4gb(awoof)':'30 Days','airtel|sme|10gb':'30 Days','airtel|sme|15gb(awoof)':'30 Days',
+          '9mobile|direct|500mb':'30 Days','9mobile|direct|1.5gb':'30 Days','9mobile|direct|2gb':'30 Days','9mobile|direct|3gb':'30 Days','9mobile|direct|4.5gb':'30 Days','9mobile|direct|11gb':'30 Days','9mobile|direct|15gb':'30 Days','9mobile|direct|40gb':'30 Days','9mobile|direct|75gb':'30 Days',
+          '9mobile|sme|1gb':'30 Days','9mobile|sme|1.5gb':'30 Days','9mobile|sme|2gb':'30 Days','9mobile|sme|2.5gb':'30 Days','9mobile|sme|3gb':'30 Days','9mobile|sme|4.5gb':'30 Days','9mobile|sme|5gb':'30 Days','9mobile|sme|6gb':'30 Days','9mobile|sme|10gb':'30 Days','9mobile|sme|15gb':'30 Days','9mobile|sme|20gb':'30 Days',
+          '9mobile|cg|500mb':'30 Days','9mobile|cg|1gb':'30 Days','9mobile|cg|2gb':'30 Days','9mobile|cg|3gb':'30 Days','9mobile|cg|4gb':'30 Days','9mobile|cg|5gb':'30 Days','9mobile|cg|10gb':'30 Days'
+        };
+        this.state.airtimeDataVariations = rows.map(item => {
+          const name = String(item.name || item.variation_name || item.description || item.variation_code || 'Data bundle');
+          const match = name.match(/^\\s*(\\d+(?:\\.\\d+)?\\s*(?:mb|gb))(?:\\s*\\(([^)]+)\\))?/i);
+          const bundle = match ? match[1].replace(/\\s+/g, '').toLowerCase() + (match[2] ? '(' + match[2].toLowerCase() + ')' : '') : '';
+          const typeMatch = name.match(/\\b(sme|cg|direct)\\b/i);
+          const planType = (typeMatch ? typeMatch[1] : item.data_type || item.dataType || '').toLowerCase();
+          return {
+            code: String(item.variation_code || item.variationCode || item.code || ''),
+            name,
+            amount: Number(item.variation_amount ?? item.amount ?? item.price ?? 0),
+            validity: String(item.validity ?? item.duration ?? item.validityPeriod ?? item.validity_period ?? item.planValidity ?? item.plan_validity ?? item.expiry ?? item.expiration ?? publishedValidity[network + '|' + planType + '|' + bundle] ?? '').trim()
+          };
+        }).filter(item => item.code && Number.isFinite(item.amount) && item.amount > 0);
         if (!this.state.airtimeDataVariations.length) throw new Error('TopupWizard returned no valid bundle prices.');
         select.innerHTML = '<option value="">Choose a data bundle</option>' + this.state.airtimeDataVariations.map(item =>
           '<option value="' + this.escapeAttr(item.code) + '">' + this.escapeHTML(item.name) + ' — ' + this.escapeHTML(this.formatMoney(item.amount)) + (item.validity ? ' — ' + this.escapeHTML(item.validity) : '') + '</option>'
